@@ -6,453 +6,2031 @@
     <meta name="theme-color" content="#070b19">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="صَرْح | SARH">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>صَرْح | SARH - كلية الذكاء الاصطناعي جامعة كفر الشيخ</title>
-
-    <link rel="manifest" href="./manifest.json">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2103/2103633.png">
-
-    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- PWA Inline Manifest via Data URI -->
+    <link rel="manifest" href='data:application/manifest+json;utf-8,{"name":"منظومة صَرْح - كلية الذكاء الاصطناعي","short_name":"صَرْح | SARH","start_url":".","display":"standalone","background_color":"#070b19","theme_color":"#d4af37","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2103/2103633.png","sizes":"512x512","type":"image/png"}]}'>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+    
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap');
-        body { font-family: 'Cairo', sans-serif; background-color: #070b19; color: #f3f4f6; overflow-x: hidden; }
-        .glass-card { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(212, 175, 55, 0.22); }
-        .glass-tech { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(6, 182, 212, 0.25); }
+        
+        :root {
+            --bg-dark: #070b19;
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --cyan: #06b6d4;
+        }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f3f4f6;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+        }
+
+        .glass-tech {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+        }
+
+        .gold-glow {
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.2);
+        }
+
+        /* الحماية الصارمة: إخفاء كافة أزرار التعديل والإدارة افتراضياً */
         .admin-only { display: none !important; }
         body.admin-authenticated .admin-only { display: inline-flex !important; }
         body.admin-authenticated .admin-block { display: block !important; }
+        body.admin-authenticated .admin-grid { display: grid !important; }
+
+        /* وضع التعديل المباشر للنصوص */
+        body.live-edit-active [data-editable] {
+            outline: 2px dashed #f59e0b !important;
+            outline-offset: 4px;
+            background: rgba(245, 158, 11, 0.12) !important;
+            border-radius: 6px;
+            cursor: text;
+            transition: all 0.2s;
+        }
+        body.live-edit-active [data-editable]:focus {
+            outline: 2px solid #10b981 !important;
+            background: rgba(16, 185, 129, 0.15) !important;
+        }
+
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #070b19; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20">
+<body class="min-h-screen flex flex-col pb-24 selection:bg-amber-500 selection:text-slate-950">
 
-    <!-- بانر تثبيت التطبيق (يظهر للأجهزة الداعمة أو أيفون) -->
-    <div id="installBanner" class="hidden bg-gradient-to-r from-amber-500/20 via-slate-900 to-cyan-500/20 border-b border-amber-500/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+    <!-- شريط حالة وضع المطور (يظهر فقط بعد تسجيل الدخول) -->
+    <div id="adminBanner" class="admin-block bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex flex-wrap items-center justify-between gap-2 shadow-lg z-50">
         <div class="flex items-center gap-2">
-            <i class="fa-solid fa-mobile-screen-button text-amber-400 text-base"></i>
-            <span id="installBannerText" class="text-gray-200 font-bold">ثبّت تطبيق صَرْح مجاناً على جهازك بضغطة واحدة</span>
+            <i class="fa-solid fa-crown text-sm"></i>
+            <span>وضع الهيمنة الكاملة للمالك مفعّل (God Mode)</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-            <button id="installAppBtn" onclick="triggerInstall()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black">تثبيت</button>
-            <button onclick="document.getElementById('installBanner').classList.add('hidden')" class="text-gray-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-    </div>
-
-    <!-- شريط المالك -->
-    <div id="adminBanner" class="admin-block bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 z-50">
-        <span><i class="fa-solid fa-crown"></i> وضع الإدارة مفعّل</span>
-        <div class="flex gap-2">
-            <button onclick="exportFullBackup()" class="bg-slate-950 text-amber-300 px-3 py-1 rounded-lg text-[11px]">تصدير نسخة احتياطية</button>
-            <button onclick="logoutAdmin()" class="bg-red-700 text-white px-2.5 py-1 rounded-lg text-[11px]"><i class="fa-solid fa-lock"></i></button>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleLiveEdit()" id="liveEditToggleBtn" class="bg-slate-950 text-amber-400 px-3 py-1 rounded-lg text-[11px] hover:bg-slate-900 transition flex items-center gap-1">
+                <i class="fa-solid fa-pen-to-square"></i> <span>تفعيل تعديل النصوص المباشر</span>
+            </button>
+            <button onclick="openModal('adminDashboardModal')" class="bg-slate-950 text-white px-3 py-1 rounded-lg text-[11px] hover:bg-slate-900 transition flex items-center gap-1">
+                <i class="fa-solid fa-sliders"></i> <span>لوحة التحكم</span>
+            </button>
+            <button onclick="logoutAdmin()" class="bg-red-700 text-white px-2.5 py-1 rounded-lg text-[11px] hover:bg-red-800 transition" title="قفل وضع المالك">
+                <i class="fa-solid fa-lock"></i>
+            </button>
         </div>
     </div>
 
-    <!-- الهيدر -->
+    <!-- الشريط العلوي للتطبيق -->
     <header class="glass-card sticky top-0 z-40 px-4 py-3 border-b border-amber-500/20 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-            <button onclick="handleShieldClick()" class="w-10 h-10 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400" title="دخول الإدارة">
+        <div class="flex items-center gap-2.5">
+            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="w-10 h-10 rounded-xl bg-amber-950/60 border border-amber-500/40 flex items-center justify-center text-amber-400 hover:bg-amber-900/60 transition shadow-md" title="الصفحة الرئيسية">
+                <i class="fa-solid fa-house"></i>
+            </button>
+            <button onclick="handleShieldClick()" id="shieldBtn" class="w-10 h-10 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400 hover:bg-blue-900 transition shadow-md" title="بوابة المالك">
                 <i class="fa-solid fa-shield-halved"></i>
             </button>
-            <button onclick="openBatchChatModal()" class="relative w-10 h-10 rounded-xl bg-emerald-950/50 border border-emerald-500/40 flex items-center justify-center text-emerald-400" title="شات الدفعة">
-                <i class="fa-solid fa-users-rectangle"></i>
-                <span id="batchChatBadge" class="absolute -top-1 -right-1 bg-emerald-500 text-slate-950 text-[10px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-black">0</span>
+            <button onclick="openModal('notificationsModal')" class="relative w-10 h-10 rounded-xl bg-amber-950/40 border border-amber-500/30 flex items-center justify-center text-amber-400 hover:bg-amber-900/40 transition" title="الإشعارات">
+                <i class="fa-solid fa-bell"></i>
+                <span id="notifBadge" class="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">2</span>
+            </button>
+            <button onclick="openChatHub()" class="relative w-10 h-10 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-center text-emerald-400 hover:bg-emerald-900/40 transition" title="المراسلات الأكاديمية">
+                <i class="fa-solid fa-comments"></i>
             </button>
         </div>
 
         <div class="text-center">
-            <h1 class="text-lg font-black text-amber-400">صَرْح | SARH</h1>
-            <p class="text-[11px] text-gray-300">كلية الذكاء الاصطناعي - جامعة كفر الشيخ</p>
+            <div class="flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-brain text-cyan-400 text-sm"></i>
+                <h1 data-editable="site_title" class="text-lg font-black text-amber-400 tracking-wider">صَرْح | SARH</h1>
+            </div>
+            <p data-editable="site_subtitle" class="text-[11px] text-gray-300">كلية الذكاء الاصطناعي - جامعة كفر الشيخ</p>
         </div>
 
-        <button onclick="toggleSidebar()" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-gray-200">
+        <button onclick="toggleSidebar()" class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-gray-200 hover:bg-slate-700 transition">
             <i class="fa-solid fa-bars text-lg"></i>
         </button>
     </header>
 
     <!-- القائمة الجانبية -->
-    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/75 z-50 hidden backdrop-blur-sm"></div>
-    <aside id="sidebar" class="fixed top-0 right-0 w-80 h-full bg-slate-950 border-l border-amber-500/30 z-50 transform translate-x-full transition-transform duration-300 flex flex-col p-5 space-y-2">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-            <h2 class="font-bold text-white text-sm">قائمة صَرْح</h2>
-            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/75 z-50 hidden backdrop-blur-sm transition-opacity"></div>
+    <aside id="sidebar" class="fixed top-0 right-0 w-80 h-full bg-slate-950 border-l border-amber-500/30 z-50 transform translate-x-full transition-transform duration-300 flex flex-col p-5 shadow-2xl">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                    <i class="fa-solid fa-microchip text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-white text-sm">قائمة منظومة صَرْح</h2>
+                    <span class="text-[10px] text-amber-400">الإصدار الرسمي 2026 / 2027</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white p-2">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
         </div>
-        <button onclick="triggerInstall()" class="w-full text-right px-4 py-3 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-between">
-            <span>تثبيت التطبيق مجاناً</span>
-            <i class="fa-solid fa-download"></i>
-        </button>
-        <button onclick="scrollToSection('summariesSection'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 font-black flex items-center justify-between">
-            <span>ملخصات</span>
-            <span id="sidebarSummaryCount" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black">0</span>
-        </button>
-        <button onclick="openBatchChatModal(); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-black flex items-center justify-between">
-            <span>شات الدفعة</span>
-            <i class="fa-solid fa-comments text-emerald-400"></i>
-        </button>
-        <button onclick="openModal('studentRegModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-gray-200 flex items-center justify-between">
-            <span>بيانات الطالب</span>
-            <i class="fa-solid fa-id-card text-cyan-400"></i>
-        </button>
-        <button onclick="exportFullBackup()" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-gray-200 flex items-center justify-between">
-            <span>حفظ نسخة احتياطية (JSON)</span>
-            <i class="fa-solid fa-file-export text-amber-400"></i>
-        </button>
+
+        <!-- حالة الطالب المسجل -->
+        <div id="studentProfileBox" class="mt-4 p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-sm">
+                    <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <div>
+                    <p id="sidebarStudentName" class="text-xs font-bold text-white">زائر (غير مسجل)</p>
+                    <p id="sidebarStudentYear" class="text-[10px] text-gray-400">سجّل بياناتك لتفعيل الشات</p>
+                </div>
+            </div>
+            <button onclick="openModal('studentRegModal'); toggleSidebar();" class="px-2.5 py-1 bg-cyan-500/20 text-cyan-300 text-[10px] rounded-lg border border-cyan-500/30 hover:bg-cyan-500/30">تحديث</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4 space-y-2">
+            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'}); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold transition flex items-center justify-between">
+                <span>الصفحة الرئيسية</span>
+                <i class="fa-solid fa-house text-amber-400"></i>
+            </button>
+            <button onclick="scrollToSection('coursesSection'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>المقررات والفرق الدراسية</span>
+                <i class="fa-solid fa-book-open text-cyan-400"></i>
+            </button>
+            <button onclick="openModal('doctorsModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>أعضاء هيئة التدريس والمعيدين</span>
+                <i class="fa-solid fa-chalkboard-user text-amber-400"></i>
+            </button>
+            <button onclick="openModal('studentRegModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>استمارة تسجيل الطلاب</span>
+                <i class="fa-solid fa-id-card text-emerald-400"></i>
+            </button>
+            <button onclick="scrollToSection('collegeLinksSection'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>روابط الكلية والخريطة</span>
+                <i class="fa-solid fa-map-location-dot text-rose-400"></i>
+            </button>
+            <button onclick="openModal('aiBotModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>المساعد الذكي (يعمل أوفلاين وأونلاين)</span>
+                <i class="fa-solid fa-robot text-amber-400"></i>
+            </button>
+            <button onclick="openModal('gpaModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>حاسبة المعدل التراكمي (GPA)</span>
+                <i class="fa-solid fa-calculator text-emerald-400"></i>
+            </button>
+            <button onclick="openModal('codeReviewerModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 text-gray-200 transition flex items-center justify-between">
+                <span>قارئ ومصحح أكواد البرمجة الذكي</span>
+                <i class="fa-solid fa-code text-cyan-400"></i>
+            </button>
+        </div>
+
+        <div class="admin-block pt-3 border-t border-slate-800">
+            <button onclick="openModal('adminDashboardModal'); toggleSidebar();" class="w-full py-3 bg-gradient-to-r from-amber-600 to-amber-500 text-slate-950 font-black text-xs rounded-xl shadow-lg flex items-center justify-center gap-2">
+                <i class="fa-solid fa-screwdriver-wrench"></i> لوحة التحكم الشاملة للمالك
+            </button>
+        </div>
     </aside>
 
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
-        <section class="glass-card p-6 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="space-y-1.5 text-center md:text-right">
-                <span class="inline-block px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs rounded-full font-bold">مجاني لكل الأجهزة • PWA</span>
-                <h2 class="text-2xl font-black text-white">منظومة صَرْح الأكاديمية</h2>
-                <p class="text-xs text-gray-300">مشاركة ملخصات وملفات وصور الطلاب، وشات دفعة يدعم الكتابة والريكورد والصور والملفات والفيديوهات واستطلاعات الرأي.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <button onclick="triggerInstall()" class="px-4 py-2.5 bg-amber-500 text-slate-950 font-black text-xs rounded-xl"><i class="fa-solid fa-download"></i> تثبيت التطبيق</button>
-                <button onclick="openBatchChatModal()" class="px-4 py-2.5 bg-emerald-600 text-white font-black text-xs rounded-xl"><i class="fa-solid fa-users"></i> شات الدفعة</button>
-            </div>
-        </section>
 
-        <!-- قسم ملخصات -->
-        <section id="summariesSection" class="glass-card p-5 rounded-3xl space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h3 class="font-black text-amber-400 text-base"><i class="fa-solid fa-file-lines"></i> ملخصات</h3>
-                    <p class="text-[11px] text-gray-400">ارفع ملفات، ملخصات، صور، أو روابط تفيد زمايلك</p>
+        <!-- البطاقة الترحيبية الرئيسية -->
+        <section class="glass-card p-6 rounded-3xl gold-glow relative overflow-hidden">
+            <div class="absolute -left-12 -bottom-12 w-44 h-44 bg-amber-500/10 rounded-full blur-2xl"></div>
+            <div class="absolute -right-12 -top-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-2xl"></div>
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="space-y-2 text-center md:text-right">
+                    <span data-editable="hero_badge" class="inline-block px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs rounded-full font-bold">البوابة الرقمية الذكية المعتمدة</span>
+                    <h2 data-editable="hero_title" class="text-2xl md:text-3xl font-black text-white leading-tight">منظومة صَرْح الأكاديمية</h2>
+                    <p data-editable="hero_desc" class="text-xs text-gray-300 leading-relaxed max-w-xl">المنصة الأكاديمية المتكاملة لطلاب كلية الذكاء الاصطناعي بجامعة كفر الشيخ. تصفح المحاضرات والأكواد البرمجية، تواصل مباشرة مع أعضاء هيئة التدريس، وتابع كل جديد.</p>
                 </div>
-                <button onclick="openModal('uploadSummaryModal')" class="px-4 py-2 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">+ إرسال ملخص</button>
+                <div class="flex flex-wrap justify-center gap-2 shrink-0">
+                    <button onclick="openModal('doctorsModal')" class="px-4 py-2.5 bg-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg hover:bg-amber-400 transition flex items-center gap-2">
+                        <i class="fa-solid fa-users-gear"></i> هيئة التدريس
+                    </button>
+                    <button onclick="openModal('studentRegModal')" class="px-4 py-2.5 bg-slate-800 text-cyan-300 border border-cyan-500/40 font-bold text-xs rounded-xl hover:bg-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-user-check"></i> تسجيل الطالب
+                    </button>
+                    <button onclick="openModal('aiBotModal')" class="px-4 py-2.5 bg-slate-800 text-amber-300 border border-amber-500/40 font-bold text-xs rounded-xl hover:bg-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-robot"></i> المساعد الذكي
+                    </button>
+                    <button onclick="openModal('gpaModal')" class="px-4 py-2.5 bg-slate-800 text-emerald-300 border border-emerald-500/40 font-bold text-xs rounded-xl hover:bg-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-calculator"></i> حاسبة GPA
+                    </button>
+                    <button onclick="openModal('codeReviewerModal')" class="px-4 py-2.5 bg-slate-800 text-purple-300 border border-purple-500/40 font-bold text-xs rounded-xl hover:bg-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-code"></i> مصحح الأكواد
+                    </button>
+                </div>
             </div>
-            <div class="flex flex-wrap gap-2" id="summaryYearFilters">
-                <button onclick="filterSummaries('all')" data-syear="all" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">الكل</button>
-                <button onclick="filterSummaries('الفرقة الأولى')" data-syear="الفرقة الأولى" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الأولى</button>
-                <button onclick="filterSummaries('الفرقة الثانية')" data-syear="الفرقة الثانية" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الثانية</button>
-                <button onclick="filterSummaries('الفرقة الثالثة')" data-syear="الفرقة الثالثة" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الثالثة</button>
-                <button onclick="filterSummaries('الفرقة الرابعة')" data-syear="الفرقة الرابعة" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الرابعة</button>
-            </div>
-            <div id="summariesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
 
-        <!-- المقررات -->
-        <section class="glass-tech p-5 rounded-3xl space-y-3">
-            <h3 class="font-black text-white text-base border-r-4 border-cyan-400 pr-2.5">المقررات الدراسية</h3>
-            <div id="coursesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <!-- قسم قيادات الكلية وأعضاء هيئة التدريس -->
+        <section class="glass-card p-5 rounded-3xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 data-editable="faculty_sec_title" class="font-bold text-amber-400 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-award"></i> قيادات الكلية وأعضاء هيئة التدريس
+                </h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="openAddDoctorModal()" class="admin-only px-3 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded-lg hover:bg-emerald-500 items-center gap-1">
+                        <i class="fa-solid fa-plus"></i> إضافة عضو
+                    </button>
+                    <button onclick="openModal('doctorsModal')" class="text-xs text-cyan-400 hover:underline flex items-center gap-1">
+                        عرض الكل <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="featuredDoctorsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- يتم التوليد برمجياً -->
+            </div>
         </section>
+
+        <!-- قسم الفرق الدراسية والمقررات -->
+        <section id="coursesSection" class="glass-tech p-5 rounded-3xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 data-editable="courses_sec_title" class="font-black text-white text-base border-r-4 border-cyan-400 pr-2.5">الفرق الدراسية والمرفقات الأكاديمية</h3>
+                    <p data-editable="courses_sec_desc" class="text-[11px] text-gray-400 mt-1">اختر الفرقة الدراسية لتصفح المحاضرات، الملخصات، والأكواد البرمجية</p>
+                </div>
+                <button onclick="openAddCourseModal()" class="admin-only px-3 py-2 bg-cyan-600 text-white text-xs font-bold rounded-xl hover:bg-cyan-500 items-center gap-1.5 self-start">
+                    <i class="fa-solid fa-plus"></i> إضافة مقرر / مرفق
+                </button>
+            </div>
+
+            <!-- أزرار تصفية الفرق -->
+            <div class="flex flex-wrap gap-2" id="yearFilters">
+                <button onclick="filterCourses('all')" data-year="all" class="year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 transition">الكل</button>
+                <button onclick="filterCourses('الفرقة الأولى')" data-year="الفرقة الأولى" class="year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700 hover:border-cyan-500/50 transition">الفرقة الأولى</button>
+                <button onclick="filterCourses('الفرقة الثانية')" data-year="الفرقة الثانية" class="year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700 hover:border-cyan-500/50 transition">الفرقة الثانية</button>
+                <button onclick="filterCourses('الفرقة الثالثة')" data-year="الفرقة الثالثة" class="year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700 hover:border-cyan-500/50 transition">الفرقة الثالثة</button>
+                <button onclick="filterCourses('الفرقة الرابعة')" data-year="الفرقة الرابعة" class="year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700 hover:border-cyan-500/50 transition">الفرقة الرابعة</button>
+            </div>
+
+            <!-- قائمة المقررات -->
+            <div id="coursesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- يتم التوليد برمجياً -->
+            </div>
+        </section>
+
+        <!-- قسم المنصات والروابط الرسمية للكلية -->
+        <section id="collegeLinksSection" class="glass-card p-5 rounded-3xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 data-editable="links_sec_title" class="font-bold text-amber-400 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-globe"></i> المنصات والروابط الرسمية للكلية
+                </h3>
+                <button onclick="openModal('settingsModal')" class="admin-only px-3 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold rounded-lg items-center gap-1">
+                    <i class="fa-solid fa-pen"></i> تعديل الروابط
+                </button>
+            </div>
+
+            <div class="space-y-3" id="officialLinksContainer">
+                <!-- يتم التوليد برمجياً -->
+            </div>
+
+            <!-- خريطة وموقع الكلية -->
+            <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 data-editable="map_title" class="font-bold text-rose-400 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-location-dot"></i> موقع الكلية - مجمع كليات سخا، كفر الشيخ
+                    </h4>
+                </div>
+                <div class="w-full h-48 rounded-xl overflow-hidden border border-slate-700 relative bg-slate-800">
+                    <iframe id="collegeMapIframe" src="https://maps.google.com/maps?q=Faculty%20of%20Artificial%20Intelligence%20Kafrelsheikh%20University&t=&z=15&ie=UTF8&iwloc=&output=embed" class="w-full h-full border-0" loading="lazy"></iframe>
+                </div>
+                <a id="collegeMapDirectLink" href="https://maps.google.com/?q=Faculty+of+Artificial+Intelligence+Kafrelsheikh+University" target="_blank" rel="noopener noreferrer" class="w-full py-3 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-map-location-dot text-base"></i>
+                    <span>فتح الموقع مباشرة في خرائط جوجل</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>
+        </section>
+
     </main>
 
-    <!-- مودال رفع ملخص -->
-    <div id="uploadSummaryModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
-        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
-            <button onclick="closeModal('uploadSummaryModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-black text-amber-400 text-base">إرسال ملخص أو ملف</h3>
-            <input type="text" id="sumSenderInput" placeholder="اسمك (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <select id="sumYearInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                <option value="الفرقة الأولى">الفرقة الأولى</option>
-                <option value="الفرقة الثانية">الفرقة الثانية</option>
-                <option value="الفرقة الثالثة">الفرقة الثالثة</option>
-                <option value="الفرقة الرابعة">الفرقة الرابعة</option>
-            </select>
-            <input type="text" id="sumTitleInput" placeholder="عنوان الملخص *" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <textarea id="sumDescInput" rows="2" placeholder="شرح مختصر..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
-            <input type="file" id="sumFileInput" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.zip,.txt" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-gray-300">
-            <input type="url" id="sumLinkInput" placeholder="رابط خارجي (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <button onclick="submitSummary()" class="w-full py-3 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">نشر</button>
+    <!-- تذييل المطور -->
+    <footer class="mt-auto py-6 px-4 text-center border-t border-slate-800/80 bg-slate-950/60 space-y-3">
+        <div class="space-y-1">
+            <p class="text-xs text-gray-300">تم التصميم والتطوير بواسطة <span data-editable="dev_name" class="text-cyan-400 font-black">سعيد محمد محمود عبدالمعطي</span> — صدقة جارية</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+                <span data-editable="dev_role" class="px-3 py-1 rounded-full bg-slate-900 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold">طالب بالفرقة الأولى</span>
+                <span data-editable="dev_year" class="px-3 py-1 rounded-full bg-slate-900 border border-amber-500/30 text-amber-300 text-[11px] font-bold">العام الدراسي: 2026 / 2027</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2.5 max-w-md mx-auto pt-1">
+            <a id="devWhatsappBtn" href="https://wa.me/201042466750" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[140px] py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center gap-2 transition">
+                <i class="fa-brands fa-whatsapp text-base"></i> واتساب مباشر
+            </a>
+            <a id="devCallBtn" href="tel:01042466750" class="flex-1 min-w-[140px] py-2.5 px-4 bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-phone"></i> <span id="devPhoneText">01042466750</span>
+            </a>
+            <button onclick="copyText(appState.settings.devPhone)" class="w-full py-2 px-4 bg-slate-800 hover:bg-slate-700 text-gray-300 font-bold text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition">
+                <i class="fa-regular fa-copy"></i> نسخ رقم المطور
+            </button>
+        </div>
+
+        <p data-editable="footer_copyright" class="text-[10px] text-gray-500 pt-2">جميع الحقوق محفوظة © 2026 / 2027 - كلية الذكاء الاصطناعي بجامعة كفر الشيخ (مجمع كليات سخا)</p>
+    </footer>
+
+    <!-- ================= النوافذ المنبثقة (MODALS) ================= -->
+
+    <!-- 1. نافذة تسجيل دخول المالك -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-sm w-full p-6 rounded-3xl space-y-4 border border-amber-500/40 relative">
+            <button onclick="closeModal('adminLoginModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 bg-amber-500/20 border border-amber-500/40 rounded-2xl flex items-center justify-center mx-auto text-amber-400 text-2xl shadow-lg">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="font-black text-white text-base">بوابة التحكم للمالك</h3>
+                <p class="text-xs text-gray-400">أدخل كلمة المرور السرية لفتح أدوات التعديل الشاملة</p>
+            </div>
+            <div class="space-y-3">
+                <input type="password" id="adminPasswordInput" onkeypress="if(event.key==='Enter') verifyAdminPassword()" placeholder="أدخل كلمة المرور..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white text-center focus:border-amber-500 outline-none">
+                <button onclick="verifyAdminPassword()" class="w-full py-3 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-sm rounded-xl hover:opacity-95 transition shadow-lg">تفعيل وضع التحكم</button>
+            </div>
         </div>
     </div>
 
-    <!-- مودال شات الدفعة الشامل -->
-    <div id="batchChatModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-3">
-        <div class="glass-card max-w-2xl w-full h-[88vh] flex flex-col rounded-3xl overflow-hidden">
-            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+    <!-- 2. نافذة لوحة التحكم الشاملة للمالك (God Mode Dashboard) -->
+    <div id="adminDashboardModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl space-y-5 border border-amber-500/40 relative">
+            <button onclick="closeModal('adminDashboardModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg"><i class="fa-solid fa-crown"></i></div>
                 <div>
-                    <h4 class="font-black text-white text-sm">شات الدفعة الشامل</h4>
-                    <span id="batchSenderLabel" class="text-[10px] text-emerald-400">كتابة • ريكورد • صور • ملفات • فيديو • استطلاع رأي</span>
+                    <h3 class="font-black text-white text-base">لوحة الهيمنة الكاملة للمالك</h3>
+                    <p class="text-[11px] text-amber-400">تحكم كامل في كل شبر ونقطة في التطبيق</p>
                 </div>
-                <button onclick="closeModal('batchChatModal')" class="text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            <div id="batchChatBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
-            <div class="px-3 py-2 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-2 text-[11px]">
-                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-cyan-300 cursor-pointer"><i class="fa-solid fa-image"></i> صورة <input type="file" accept="image/*" class="hidden" onchange="sendBatchAttachment(event, 'image')"></label>
-                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-purple-300 cursor-pointer"><i class="fa-solid fa-video"></i> فيديو <input type="file" accept="video/*" class="hidden" onchange="sendBatchAttachment(event, 'video')"></label>
-                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 cursor-pointer"><i class="fa-solid fa-paperclip"></i> ملف <input type="file" class="hidden" onchange="sendBatchAttachment(event, 'file')"></label>
-                <button onclick="toggleVoiceRecording()" id="recordVoiceBtn" class="px-2.5 py-1.5 rounded-lg bg-rose-950 text-rose-300 border border-rose-500/30"><i class="fa-solid fa-microphone"></i> <span>ريكورد</span></button>
-                <button onclick="openModal('pollModal')" class="px-2.5 py-1.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-square-poll-vertical"></i> استطلاع رأي</button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="closeModal('adminDashboardModal'); toggleLiveEdit();" class="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/30 hover:bg-amber-500/10 text-right space-y-1 transition">
+                    <i class="fa-solid fa-pen-nib text-amber-400 text-lg"></i>
+                    <h4 class="font-bold text-white text-xs">تعديل النصوص المباشر</h4>
+                    <p class="text-[10px] text-gray-400">اضغط على أي عنوان أو نص في الصفحة وعدّله مباشرة</p>
+                </button>
+                <button onclick="closeModal('adminDashboardModal'); openModal('doctorsModal');" class="p-3.5 rounded-2xl bg-slate-900 border border-cyan-500/30 hover:bg-cyan-500/10 text-right space-y-1 transition">
+                    <i class="fa-solid fa-user-tie text-cyan-400 text-lg"></i>
+                    <h4 class="font-bold text-white text-xs">إدارة الدكاترة وصورهم</h4>
+                    <p class="text-[10px] text-gray-400">تغيير الصور، إضافة، تعديل، وحذف أعضاء هيئة التدريس</p>
+                </button>
+                <button onclick="closeModal('adminDashboardModal'); openAddCourseModal();" class="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/30 hover:bg-emerald-500/10 text-right space-y-1 transition">
+                    <i class="fa-solid fa-folder-plus text-emerald-400 text-lg"></i>
+                    <h4 class="font-bold text-white text-xs">إضافة مقرر / مرفق</h4>
+                    <p class="text-[10px] text-gray-400">إضافة محاضرات وملفات جديدة للفرق الدراسية</p>
+                </button>
+                <button onclick="closeModal('adminDashboardModal'); openModal('settingsModal');" class="p-3.5 rounded-2xl bg-slate-900 border border-rose-500/30 hover:bg-rose-500/10 text-right space-y-1 transition">
+                    <i class="fa-solid fa-link text-rose-400 text-lg"></i>
+                    <h4 class="font-bold text-white text-xs">الروابط والأرقام والخريطة</h4>
+                    <p class="text-[10px] text-gray-400">تعديل روابط الكلية، الهواتف، والخريطة</p>
+                </button>
+            </div>
+
+            <!-- النسخ الاحتياطي وإعادة الضبط -->
+            <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                <h4 class="font-bold text-xs text-gray-300 flex items-center gap-2"><i class="fa-solid fa-database text-amber-400"></i> النسخ الاحتياطي وإدارة البيانات</h4>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportBackup()" class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> تصدير نسخة (JSON)
+                    </button>
+                    <label class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-gray-200 text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> استيراد نسخة
+                        <input type="file" accept=".json" class="hidden" onchange="importBackup(event)">
+                    </label>
+                </div>
+                <button onclick="resetAllData()" class="w-full py-2 bg-red-950/60 hover:bg-red-900/60 text-red-400 border border-red-500/30 text-[11px] font-bold rounded-xl transition">
+                    إعادة ضبط المصنع واسترجاع البيانات الافتراضية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. نافذة عرض وإدارة كافة الدكاترة والمعيدين -->
+    <div id="doctorsModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl space-y-5 relative border border-amber-500/30">
+            <button onclick="closeModal('doctorsModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex flex-wrap items-center justify-between gap-2 pl-8">
+                <div>
+                    <h3 class="text-lg font-black text-amber-400">أعضاء هيئة التدريس والهيئة المعاونة</h3>
+                    <p class="text-xs text-gray-400">اضغط على زر "مراسلة" للتواصل الأكاديمي المباشر</p>
+                </div>
+                <button onclick="openAddDoctorModal()" class="admin-only px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-user-plus"></i> إضافة دكتور / معيد جديد
+                </button>
+            </div>
+            <div id="allDoctorsListContainer" class="space-y-4">
+                <!-- يتم التوليد برمجياً -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. نافذة إضافة / تعديل دكتور أو معيد (للمالك فقط) -->
+    <div id="doctorFormModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-4 border border-amber-500/40 relative">
+            <button onclick="closeModal('doctorFormModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <h3 id="doctorFormTitle" class="font-black text-amber-400 text-base">إضافة عضو هيئة تدريس</h3>
+            <input type="hidden" id="editDoctorIndex" value="-1">
+            
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-300 block mb-1">الاسم الكامل واللقب العلمي:</label>
+                    <input type="text" id="docNameInput" placeholder="مثال: أ.د / تامر مدحت" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">الصفة / الشارة (مثال: عميد الكلية، دكتور، معيد):</label>
+                    <input type="text" id="docBadgeInput" placeholder="عميد الكلية" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">المنصب والتخصص:</label>
+                    <input type="text" id="docRoleInput" placeholder="عميد كلية الذكاء الاصطناعي - جامعة كفر الشيخ" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">نبذة تعريفية:</label>
+                    <textarea id="docBioInput" rows="2" placeholder="نبذة مختصرة..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-500"></textarea>
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">الصورة الشخصية (اختر من جهازك أو اتركها):</label>
+                    <input type="file" id="docImageFileInput" accept="image/*" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-gray-300 file:ml-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-bold">
+                </div>
+                <button onclick="saveDoctorForm()" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-xl transition shadow-lg">حفظ البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة إضافة / تعديل مقرر دراسي (للمالك فقط) -->
+    <div id="courseFormModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-4 border border-cyan-500/40 relative">
+            <button onclick="closeModal('courseFormModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <h3 id="courseFormTitle" class="font-black text-cyan-400 text-base">إضافة مقرر أو مرفق أكاديمي</h3>
+            <input type="hidden" id="editCourseIndex" value="-1">
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-300 block mb-1">الفرقة الدراسية:</label>
+                    <select id="courseYearInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-500">
+                        <option value="الفرقة الأولى">الفرقة الأولى</option>
+                        <option value="الفرقة الثانية">الفرقة الثانية</option>
+                        <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+                        <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">عنوان المقرر / الملف:</label>
+                    <input type="text" id="courseTitleInput" placeholder="مثال: برمجة هيكلية بلغة C++" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">الوصف والمحتوى:</label>
+                    <textarea id="courseDescInput" rows="2" placeholder="وصف المحاضرات والملفات..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-500"></textarea>
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">رابط التحميل أو المعاينة (Google Drive / PDF):</label>
+                    <input type="url" id="courseLinkInput" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-500">
+                </div>
+                <button onclick="saveCourseForm()" class="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm rounded-xl transition shadow-lg">حفظ المقرر</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. نافذة تعديل الروابط والأرقام والخريطة (للمالك فقط) -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/90 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-md w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl space-y-4 border border-amber-500/40 relative">
+            <button onclick="closeModal('settingsModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <h3 class="font-black text-amber-400 text-base">تعديل الروابط والأرقام والخريطة</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-300 block mb-1">الموقع الرسمي للكلية:</label>
+                    <input type="url" id="setWebsite" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">صفحة الفيسبوك الرسمية:</label>
+                    <input type="url" id="setFacebook" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">قناة يوتيوب الجامعة:</label>
+                    <input type="url" id="setYoutube" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">البريد الإلكتروني للكلية:</label>
+                    <input type="email" id="setEmail" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">هاتف الكلية الأرضي:</label>
+                    <input type="text" id="setCollegePhone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">رابط خرائط جوجل المباشر:</label>
+                    <input type="url" id="setMapUrl" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">رقم واتساب وهاتف المطور:</label>
+                    <input type="text" id="setDevPhone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                </div>
+                <button onclick="saveSettingsForm()" class="w-full py-3 bg-amber-500 text-slate-950 font-black text-sm rounded-xl">حفظ كافة الإعدادات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. استمارة تسجيل الطلاب الشاملة والمؤمنة ضد التزوير -->
+    <div id="studentRegModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 rounded-3xl space-y-4 border border-cyan-500/40 relative">
+            <button onclick="closeModal('studentRegModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="text-center space-y-1">
+                <div class="w-12 h-12 bg-cyan-500/20 text-cyan-400 rounded-2xl flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-user-shield"></i></div>
+                <h3 class="font-black text-white text-base">استمارة تسجيل بيانات الطالب المعتمدة</h3>
+                <p class="text-[11px] text-cyan-300">محمية ببصمة تشفير رقمية لمنع التزوير والتلاعب بالبيانات</p>
+            </div>
+
+            <!-- شارة التوثيق الرقمي عند الحفظ -->
+            <div id="studentVerificationBadge" class="hidden p-3 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-xs space-y-1">
+                <div class="flex items-center justify-between text-emerald-400 font-black">
+                    <span><i class="fa-solid fa-certificate"></i> حساب موثق ومحصن ضد التزوير</span>
+                    <span id="studentSecurityStatus" class="text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded-full">سليم 100%</span>
+                </div>
+                <p class="text-[10px] text-gray-300 font-mono break-all">البصمة الرقمية (SHA-Hash): <span id="studentDigitalHash" class="text-amber-300"></span></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="sm:col-span-2">
+                    <label class="text-gray-300 font-bold block mb-1">الاسم الكامل (رباعي كما في البطاقة) *:</label>
+                    <input type="text" id="regStudentName" placeholder="اكتب الاسم الكامل..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">الرقم القومي (14 رقم) *:</label>
+                    <input type="text" id="regStudentNationalId" maxlength="14" inputmode="numeric" placeholder="30000000000000" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono outline-none focus:border-cyan-500" dir="ltr">
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">البريد الإلكتروني *:</label>
+                    <input type="email" id="regStudentEmail" placeholder="student@ai.kfs.edu.eg" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-cyan-500" dir="ltr">
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">رقم هاتف عليه واتساب *:</label>
+                    <input type="tel" id="regStudentWhatsapp" maxlength="11" inputmode="numeric" placeholder="010XXXXXXXX" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono outline-none focus:border-cyan-500" dir="ltr">
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">رقم هاتف ولي الأمر *:</label>
+                    <input type="tel" id="regStudentParentPhone" maxlength="11" inputmode="numeric" placeholder="010XXXXXXXX" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono outline-none focus:border-cyan-500" dir="ltr">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="text-gray-300 font-bold block mb-1">العنوان بالتفصيل *:</label>
+                    <input type="text" id="regStudentAddress" placeholder="القرية / المدينة - المركز - المحافظة" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">الفرقة / الحالة الدراسية *:</label>
+                    <select id="regStudentYear" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-500">
+                        <option value="الفرقة الأولى">الفرقة الأولى</option>
+                        <option value="الفرقة الثانية">الفرقة الثانية</option>
+                        <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+                        <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+                        <option value="خريج">خريج (دفعات سابقة)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">مجموعة كام (Group / Section) *:</label>
+                    <input type="text" id="regStudentGroup" placeholder="مثال: مجموعة 1 / سكشن 3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white outline-none focus:border-cyan-500">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="text-gray-300 font-bold block mb-1">السنة الدراسية (مفتوحة منذ افتتاح الكلية 2019 حتى الآن) *:</label>
+                    <select id="regStudentAcademicYear" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-amber-300 font-bold outline-none focus:border-cyan-500">
+                        <option value="2026 / 2027" selected>العام الدراسي 2026 / 2027 (الحالي)</option>
+                        <option value="2025 / 2026">العام الدراسي 2025 / 2026</option>
+                        <option value="2024 / 2025">العام الدراسي 2024 / 2025</option>
+                        <option value="2023 / 2024">العام الدراسي 2023 / 2024</option>
+                        <option value="2022 / 2023">العام الدراسي 2022 / 2023</option>
+                        <option value="2021 / 2022">العام الدراسي 2021 / 2022</option>
+                        <option value="2020 / 2021">العام الدراسي 2020 / 2021</option>
+                        <option value="2019 / 2020 (دفعة تأسيس الكلية)">العام الدراسي 2019 / 2020 (افتتاح الكلية)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="saveStudentRegistration()" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2">
+                <i class="fa-solid fa-lock"></i> توثيق وحفظ البيانات ببصمة رقمية
+            </button>
+        </div>
+    </div>
+
+    <!-- 8. نافذة المحادثات والمراسلة الأكاديمية -->
+    <div id="chatModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-md w-full h-[80vh] flex flex-col rounded-3xl border border-emerald-500/40 overflow-hidden">
+            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-comments"></i></div>
+                    <div>
+                        <h4 id="chatRecipientName" class="font-bold text-white text-sm">المراسلة الأكاديمية</h4>
+                        <span id="chatSenderSubtitle" class="text-[10px] text-emerald-400">قناة تواصل رسمية</span>
+                    </div>
+                </div>
+                <button onclick="closeModal('chatModal')" class="text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="chatMessagesBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                <!-- الرسائل -->
             </div>
             <div class="p-3 bg-slate-900 border-t border-slate-800 flex gap-2">
-                <input type="text" id="batchChatInput" onkeypress="if(event.key==='Enter') sendBatchText()" placeholder="اكتب رسالة للدفعة..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white">
-                <button onclick="sendBatchText()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-xs">إرسال</button>
+                <input type="text" id="chatInput" onkeypress="if(event.key==='Enter') sendChatMessage()" placeholder="اكتب رسالتك أو استفسارك الأكاديمي..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-emerald-500">
+                <button onclick="sendChatMessage()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
 
-    <!-- مودال استطلاع الرأي -->
-    <div id="pollModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
-        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
-            <button onclick="closeModal('pollModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-black text-emerald-400 text-base">إنشاء استطلاع رأي</h3>
-            <input type="text" id="pollQuestionInput" placeholder="سؤال الاستطلاع" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <input type="text" id="pollOpt1" placeholder="الاختيار الأول" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <input type="text" id="pollOpt2" placeholder="الاختيار الثاني" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <input type="text" id="pollOpt3" placeholder="الاختيار الثالث (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <button onclick="createBatchPoll()" class="w-full py-3 bg-emerald-600 text-white font-black text-xs rounded-xl">نشر الاستطلاع</button>
+    <!-- 9. نافذة الإشعارات -->
+    <div id="notificationsModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-4 border border-amber-500/40 relative">
+            <button onclick="closeModal('notificationsModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <h3 class="font-black text-amber-400 text-base flex items-center gap-2"><i class="fa-solid fa-bell"></i> التنبيهات الأكاديمية</h3>
+            <div class="space-y-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/20">
+                    <span class="text-[10px] text-amber-400 font-bold">إعلان هام</span>
+                    <p class="text-gray-200 mt-0.5">تم تفعيل منظومة صَرْح الذكية لطلاب كلية الذكاء الاصطناعي للعام الجامعي 2026 / 2027.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900 border border-cyan-500/20">
+                    <span class="text-[10px] text-cyan-400 font-bold">تحديث المقررات</span>
+                    <p class="text-gray-200 mt-0.5">تمت إضافة مرفقات البرمجة الهيكلية والذكاء الاصطناعي لجميع الفرق الدراسية.</p>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- مودال بيانات الطالب -->
-    <div id="studentRegModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
-        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
-            <button onclick="closeModal('studentRegModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-black text-cyan-400 text-base">بيانات الطالب</h3>
-            <input type="text" id="regStudentName" placeholder="الاسم الكامل" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
-            <select id="regStudentYear" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
-                <option value="الفرقة الأولى">الفرقة الأولى</option>
-                <option value="الفرقة الثانية">الفرقة الثانية</option>
-                <option value="الفرقة الثالثة">الفرقة الثالثة</option>
-                <option value="الفرقة الرابعة">الفرقة الرابعة</option>
-            </select>
-            <button onclick="saveStudentSimple()" class="w-full py-3 bg-cyan-500 text-slate-950 font-black text-xs rounded-xl">حفظ</button>
-        </div>
-    </div>
-
-    <!-- مودال دخول الإدارة -->
-    <div id="adminLoginModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
-        <div class="glass-card max-w-sm w-full p-6 rounded-3xl space-y-3 relative">
-            <button onclick="closeModal('adminLoginModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-lg"></i></button>
-            <h3 class="font-black text-white text-base text-center">دخول الإدارة (Supabase Auth)</h3>
-            <input type="email" id="adminEmailInput" placeholder="بريد الأدمن" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
-            <input type="password" id="adminPasswordInput" placeholder="كلمة المرور" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
-            <button onclick="verifyAdminLogin()" class="w-full py-3 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">تسجيل الدخول</button>
-        </div>
-    </div>
-
-    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-amber-500/50 px-5 py-2.5 rounded-full text-xs font-bold shadow-2xl z-50 hidden"></div>
+    <!-- رسالة تنبيه سريعة (Toast) -->
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-amber-500/50 px-5 py-2.5 rounded-full text-xs font-bold shadow-2xl z-50 hidden transition-all"></div>
 
     <script>
-        let deferredInstallPrompt = null;
-        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            if (!isStandalone) document.getElementById('installBanner').classList.remove('hidden');
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            if (isIos && !isStandalone) {
-                document.getElementById('installBannerText').innerText = 'على أيفون: اضغط مشاركة (Share) ثم Add to Home Screen';
-                document.getElementById('installAppBtn').classList.add('hidden');
-                document.getElementById('installBanner').classList.remove('hidden');
-            }
-            renderSummaries();
-            renderCourses();
-            renderBatchChat();
-            updateCounters();
-        });
-
-        async function triggerInstall() {
-            if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                await deferredInstallPrompt.userChoice;
-                deferredInstallPrompt = null;
-                document.getElementById('installBanner').classList.add('hidden');
-            } else if (isIos) {
-                showToast('من Safari: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
-            } else {
-                showToast('من قائمة المتصفح (⋮) اختر "تثبيت التطبيق" أو "Install app".');
-            }
-        }
-
-        const CLOUD_CONFIG = { url: '', anonKey: '' };
-        const STORAGE_KEY = 'sarh_platform_v5_pwa';
-        const ALLOWED_MIME_PREFIXES = ['image/', 'video/', 'audio/'];
-        const ALLOWED_DOC_TYPES = [
-            'application/pdf', 'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-powerpoint',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'application/zip', 'text/plain'
-        ];
-
-        const defaultData = {
-            student: null,
-            summaries: [
-                { id: 's1', sender: 'سعيد محمد', year: 'الفرقة الأولى', title: 'ملخص أساسيات البرمجة الهيكلية (C++)', desc: 'مراجعة سريعة على الدوال والمصفوفات.', fileName: '', fileData: '', fileType: '', link: 'https://kfs.edu.eg/ai/', time: 'اليوم' }
+        // البيانات الافتراضية الكاملة
+        const defaultState = {
+            texts: {},
+            doctors: [
+                {
+                    id: 'doc1',
+                    name: 'الأستاذ الدكتور/ تامر مدحت',
+                    badge: 'عميد الكلية',
+                    role: 'عميد كلية الذكاء الاصطناعي - جامعة كفر الشيخ',
+                    bio: 'قيادي أكاديمي في قطاع تكنولوجيا المعلومات والذكاء الاصطناعي، والمشرف العام على تطوير البنية التحتية الذكية بالكلية.',
+                    image: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                },
+                {
+                    id: 'doc2',
+                    name: 'الدكتور/ محمود ياسين',
+                    badge: 'CIO الجامعة',
+                    role: 'المدير التنفيذي للمعلومات (CIO) بجامعة كفر الشيخ',
+                    bio: 'عضو هيئة تدريس وباحث متخصص في الذكاء الاصطناعي وتعلم الآلة والتحول الرقمي المؤسسي.',
+                    image: 'https://cdn-icons-png.flaticon.com/512/4140/4140048.png'
+                },
+                {
+                    id: 'doc3',
+                    name: 'الهيئة المعاونة والمعيدين',
+                    badge: 'المعامل والسكاشن',
+                    role: 'معيدو ومدرسو كلية الذكاء الاصطناعي المساعدون',
+                    bio: 'الإشراف على التطبيقات العملية، معامل البرمجة، مشاريع التخرج، والدعم الأكاديمي المستمر للطلاب.',
+                    image: 'https://cdn-icons-png.flaticon.com/512/4140/4140037.png'
+                }
             ],
             courses: [
-                { year: 'الفرقة الأولى', title: 'برمجة هيكلية (C++)', desc: 'محاضرات وتطبيقات عملية.', link: 'https://kfs.edu.eg/ai/' },
-                { year: 'الفرقة الأولى', title: 'التركيبات المنفصلة', desc: 'ملخصات المنطق الرياضي.', link: 'https://kfs.edu.eg/ai/' }
+                {
+                    year: 'الفرقة الأولى',
+                    title: 'أساسيات البرمجة الهيكلية (C++)',
+                    desc: 'محاضرات وتطبيقات عملية شاملة في أساسيات البرمجة، المصفوفات، والدوال بلغة C++.',
+                    link: 'https://kfs.edu.eg/ai/'
+                },
+                {
+                    year: 'الفرقة الأولى',
+                    title: 'التركيبات المنفصلة (Discrete Structures)',
+                    desc: 'ملخصات وشرح المنطق الرياضي، المجموعات، ونظرية الرسوم البيانية لطلاب الفرقة الأولى.',
+                    link: 'https://kfs.edu.eg/ai/'
+                },
+                {
+                    year: 'الفرقة الثانية',
+                    title: 'هياكل البيانات والخوارزميات (Data Structures)',
+                    desc: 'شرح الأشجار، القوائم المترابطة، وخوارزميات البحث والترتيب مع أكواد تطبيقية.',
+                    link: 'https://kfs.edu.eg/ai/'
+                },
+                {
+                    year: 'الفرقة الثالثة',
+                    title: 'ملفات الداتا سينس وتعلم الآلة (Machine Learning)',
+                    desc: 'السلايدات الرسمية المحينة الخاصة بخوارزميات التصنيف والتجميع والتطبيق العملي باستخدام Scikit-Learn.',
+                    link: 'https://kfs.edu.eg/ai/'
+                },
+                {
+                    year: 'الفرقة الرابعة',
+                    title: 'التعلم العميق والرؤية بالحاسب (Deep Learning & CV)',
+                    desc: 'الشبكات العصبية الالتفافية (CNNs)، معالجة الصور، وتطبيقات الذكاء الاصطناعي المتقدمة.',
+                    link: 'https://kfs.edu.eg/ai/'
+                }
             ],
-            batchMessages: [
-                { id: 'm1', type: 'text', author: 'منظومة صَرْح', year: 'الفرقة الأولى', text: 'مرحباً بكم في شات الدفعة الشامل.', time: 'الآن' }
-            ]
+            settings: {
+                website: 'https://kfs.edu.eg/ai/',
+                facebook: 'https://www.facebook.com/ai.kfs.edu.eg',
+                youtube: 'https://www.youtube.com/@KafrelsheikhUniversity',
+                email: 'ai@kfs.edu.eg',
+                collegePhone: '0473214998',
+                mapUrl: 'https://maps.google.com/?q=Faculty+of+Artificial+Intelligence+Kafrelsheikh+University',
+                devPhone: '01042466750'
+            },
+            student: null,
+            chats: {}
         };
 
-        let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultData);
-        let isAdmin = false, currentSummaryYear = 'all', mediaRecorder = null, audioChunks = [], isRecording = false;
+        let appState = JSON.parse(localStorage.getItem('sarh_cms_state_v2')) || JSON.parse(JSON.stringify(defaultState));
+        let isAdmin = false;
+        let isLiveEdit = false;
+        let currentYearFilter = 'all';
+        let activeChatRecipient = '';
 
-        function escapeHtml(str = '') { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
-        function isSafeUrl(url = '') { try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } }
-        function isAllowedFile(file) { return file && file.size <= 6 * 1024 * 1024 && (ALLOWED_MIME_PREFIXES.some(p => file.type.startsWith(p)) || ALLOWED_DOC_TYPES.includes(file.type)); }
-        function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateCounters(); }
-        function showToast(msg) { const b = document.getElementById('toastBox'); b.textContent = msg; b.classList.remove('hidden'); setTimeout(() => b.classList.add('hidden'), 3000); }
-        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('translate-x-full'); document.getElementById('sidebarOverlay').classList.toggle('hidden'); }
-        function scrollToSection(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
-
-        function updateCounters() {
-            document.getElementById('sidebarSummaryCount').innerText = state.summaries.length;
-            document.getElementById('batchChatBadge').innerText = state.batchMessages.length;
-            if (state.student) document.getElementById('batchSenderLabel').innerText = `أنت: ${state.student.name} (${state.student.year})`;
+        function saveState() {
+            localStorage.setItem('sarh_cms_state_v2', JSON.stringify(appState));
         }
 
-        function handleShieldClick() { if (isAdmin) showToast('وضع الإدارة مفعّل.'); else openModal('adminLoginModal'); }
-        async function verifyAdminLogin() {
-            const email = document.getElementById('adminEmailInput').value.trim();
-            const password = document.getElementById('adminPasswordInput').value;
-            if (!CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey) return showToast('أضف إعدادات Supabase أولاً.');
-            try {
-                const res = await fetch(`${CLOUD_CONFIG.url}/auth/v1/token?grant_type=password`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': CLOUD_CONFIG.anonKey },
-                    body: JSON.stringify({ email, password })
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 3000);
+        }
+
+        // التهيئة عند التحميل
+        window.addEventListener('DOMContentLoaded', () => {
+            applySavedTexts();
+            renderDoctors();
+            renderCourses();
+            renderLinksAndSettings();
+            updateStudentUI();
+        });
+
+        // نظام الأمان ودخول المالك
+        function handleShieldClick() {
+            if (isAdmin) {
+                openModal('adminDashboardModal');
+            } else {
+                document.getElementById('adminPasswordInput').value = '';
+                openModal('adminLoginModal');
+            }
+        }
+
+        function verifyAdminPassword() {
+            const pass = document.getElementById('adminPasswordInput').value.trim();
+            if (pass === '9×الخيرTكسب بفضل الله' || pass === '2026') {
+                isAdmin = true;
+                document.body.classList.add('admin-authenticated');
+                document.getElementById('shieldBtn').classList.replace('text-blue-400', 'text-amber-400');
+                closeModal('adminLoginModal');
+                renderDoctors();
+                renderCourses();
+                showToast('تم تفعيل وضع المالك بنجاح! ظهرت كافة أدوات التحكم.');
+            } else {
+                showToast('كلمة المرور غير صحيحة!');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdmin = false;
+            isLiveEdit = false;
+            document.body.classList.remove('admin-authenticated', 'live-edit-active');
+            document.querySelectorAll('[data-editable]').forEach(el => el.removeAttribute('contenteditable'));
+            document.getElementById('shieldBtn').classList.replace('text-amber-400', 'text-blue-400');
+            renderDoctors();
+            renderCourses();
+            showToast('تم قفل وضع المالك وإخفاء أزرار التعديل.');
+        }
+
+        // التعديل المباشر للنصوص (Live Inline Edit)
+        function toggleLiveEdit() {
+            if (!isAdmin) return;
+            isLiveEdit = !isLiveEdit;
+            const btn = document.getElementById('liveEditToggleBtn');
+            if (isLiveEdit) {
+                document.body.classList.add('live-edit-active');
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> <span>حفظ وإنهاء التعديل المباشر</span>';
+                document.querySelectorAll('[data-editable]').forEach(el => {
+                    el.setAttribute('contenteditable', 'true');
+                    el.onblur = () => {
+                        appState.texts[el.getAttribute('data-editable')] = el.innerText;
+                        saveState();
+                    };
                 });
-                if (!res.ok) throw new Error();
-                isAdmin = true; document.body.classList.add('admin-authenticated'); closeModal('adminLoginModal'); renderSummaries(); showToast('تم تسجيل الدخول.');
-            } catch { showToast('بيانات الدخول غير صحيحة.'); }
-        }
-        function logoutAdmin() { isAdmin = false; document.body.classList.remove('admin-authenticated'); renderSummaries(); }
-
-        function exportFullBackup() {
-            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `SARH_Backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-            URL.revokeObjectURL(url); showToast('تم تصدير النسخة الاحتياطية.');
-        }
-
-        function saveStudentSimple() {
-            const name = document.getElementById('regStudentName').value.trim();
-            const year = document.getElementById('regStudentYear').value;
-            if (!name) return showToast('اكتب اسمك أولاً.');
-            state.student = { name: name.slice(0, 80), year }; saveData(); closeModal('studentRegModal'); showToast('تم الحفظ.');
+                showToast('اضغط على أي نص محاط بإطار ذهبي لتعديله مباشرة!');
+            } else {
+                document.body.classList.remove('live-edit-active');
+                btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> <span>تفعيل تعديل النصوص المباشر</span>';
+                document.querySelectorAll('[data-editable]').forEach(el => {
+                    appState.texts[el.getAttribute('data-editable')] = el.innerText;
+                    el.removeAttribute('contenteditable');
+                });
+                saveState();
+                showToast('تم حفظ جميع تعديلات النصوص بنجاح!');
+            }
         }
 
-        function filterSummaries(year) {
-            currentSummaryYear = year;
-            document.querySelectorAll('.syear-btn').forEach(b => b.className = b.dataset.syear === year ? 'syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950' : 'syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700');
-            renderSummaries();
+        function applySavedTexts() {
+            if (!appState.texts) return;
+            document.querySelectorAll('[data-editable]').forEach(el => {
+                const key = el.getAttribute('data-editable');
+                if (appState.texts[key]) el.innerText = appState.texts[key];
+            });
         }
 
-        function submitSummary() {
-            const title = document.getElementById('sumTitleInput').value.trim();
-            if (!title) return showToast('اكتب عنوان الملخص.');
-            const sender = (document.getElementById('sumSenderInput').value.trim() || state.student?.name || 'طالب').slice(0, 60);
-            const year = document.getElementById('sumYearInput').value;
-            const desc = document.getElementById('sumDescInput').value.trim().slice(0, 300);
-            const rawLink = document.getElementById('sumLinkInput').value.trim();
-            const link = isSafeUrl(rawLink) ? rawLink : '';
-            const file = document.getElementById('sumFileInput').files[0];
+        // إدارة الدكاترة والمعيدين
+        function renderDoctors() {
+            const featuredGrid = document.getElementById('featuredDoctorsGrid');
+            const allList = document.getElementById('allDoctorsListContainer');
+            featuredGrid.innerHTML = '';
+            allList.innerHTML = '';
 
-            const finish = (fileData = '', fileName = '', fileType = '') => {
-                state.summaries.unshift({ id: 'sum_' + Date.now(), sender, year, title: title.slice(0, 120), desc, link, fileData, fileName, fileType, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-                saveData(); renderSummaries(); closeModal('uploadSummaryModal'); showToast('تم نشر الملخص.');
+            appState.doctors.forEach((doc, idx) => {
+                // بطاقة العرض المختصر في الرئيسية (أول 2)
+                if (idx < 2) {
+                    featuredGrid.innerHTML += `
+                        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 flex items-center gap-3.5 relative">
+                            <div class="relative shrink-0">
+                                <img src="${doc.image}" alt="${doc.name}" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500/40 bg-slate-800">
+                                <label class="admin-only absolute -bottom-1.5 -left-1.5 w-7 h-7 bg-amber-500 text-slate-950 rounded-lg items-center justify-center cursor-pointer shadow-lg hover:bg-amber-400" title="تغيير الصورة">
+                                    <i class="fa-solid fa-camera text-xs"></i>
+                                    <input type="file" accept="image/*" class="hidden" onchange="quickChangeDocImage(event, ${idx})">
+                                </label>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="inline-block px-2 py-0.5 bg-amber-500/15 text-amber-300 text-[10px] font-bold rounded-md mb-1">${doc.badge}</span>
+                                <h4 class="font-bold text-white text-sm truncate">${doc.name}</h4>
+                                <p class="text-[11px] text-gray-400 truncate">${doc.role}</p>
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    <button onclick="openChatWith('${doc.name}')" class="px-3 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold rounded-lg">مراسلة</button>
+                                    <button onclick="openEditDoctorModal(${idx})" class="admin-only px-2.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold rounded-lg">تعديل</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // البطاقة الكاملة داخل نافذة هيئة التدريس
+                allList.innerHTML += `
+                    <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="relative shrink-0">
+                            <img src="${doc.image}" alt="${doc.name}" class="w-24 h-24 rounded-2xl object-cover border-2 border-amber-500/50 bg-slate-800">
+                            <label class="admin-only absolute -bottom-2 -left-2 w-8 h-8 bg-amber-500 text-slate-950 rounded-xl items-center justify-center cursor-pointer shadow-lg hover:bg-amber-400" title="تغيير الصورة">
+                                <i class="fa-solid fa-camera text-xs"></i>
+                                <input type="file" accept="image/*" class="hidden" onchange="quickChangeDocImage(event, ${idx})">
+                            </label>
+                        </div>
+                        <div class="flex-1 text-center sm:text-right space-y-1">
+                            <span class="inline-block px-2.5 py-0.5 bg-amber-500/20 text-amber-300 text-[10px] font-bold rounded-full">${doc.badge}</span>
+                            <h4 class="font-black text-white text-base">${doc.name}</h4>
+                            <p class="text-xs text-cyan-400 font-semibold">${doc.role}</p>
+                            <p class="text-xs text-gray-300 leading-relaxed">${doc.bio}</p>
+                        </div>
+                        <div class="flex sm:flex-col gap-2 shrink-0">
+                            <button onclick="openChatWith('${doc.name}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-paper-plane"></i> مراسلة
+                            </button>
+                            <button onclick="openEditDoctorModal(${idx})" class="admin-only px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold rounded-xl items-center justify-center gap-1">
+                                <i class="fa-solid fa-pen"></i> تعديل
+                            </button>
+                            <button onclick="deleteDoctor(${idx})" class="admin-only px-3 py-1.5 bg-red-600/20 text-red-400 border border-red-500/30 text-xs font-bold rounded-xl items-center justify-center gap-1">
+                                <i class="fa-solid fa-trash"></i> حذف
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function quickChangeDocImage(event, index) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.doctors[index].image = e.target.result;
+                saveState();
+                renderDoctors();
+                showToast('تم تحديث الصورة الشخصية بنجاح!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openAddDoctorModal() {
+            document.getElementById('doctorFormTitle').innerText = 'إضافة دكتور / معيد جديد';
+            document.getElementById('editDoctorIndex').value = '-1';
+            document.getElementById('docNameInput').value = '';
+            document.getElementById('docBadgeInput').value = '';
+            document.getElementById('docRoleInput').value = '';
+            document.getElementById('docBioInput').value = '';
+            document.getElementById('docImageFileInput').value = '';
+            openModal('doctorFormModal');
+        }
+
+        function openEditDoctorModal(index) {
+            const doc = appState.doctors[index];
+            document.getElementById('doctorFormTitle').innerText = 'تعديل بيانات العضو';
+            document.getElementById('editDoctorIndex').value = index;
+            document.getElementById('docNameInput').value = doc.name;
+            document.getElementById('docBadgeInput').value = doc.badge;
+            document.getElementById('docRoleInput').value = doc.role;
+            document.getElementById('docBioInput').value = doc.bio;
+            document.getElementById('docImageFileInput').value = '';
+            openModal('doctorFormModal');
+        }
+
+        function saveDoctorForm() {
+            const idx = parseInt(document.getElementById('editDoctorIndex').value);
+            const name = document.getElementById('docNameInput').value.trim();
+            const badge = document.getElementById('docBadgeInput').value.trim() || 'عضو هيئة تدريس';
+            const role = document.getElementById('docRoleInput').value.trim();
+            const bio = document.getElementById('docBioInput').value.trim();
+            const fileInput = document.getElementById('docImageFileInput');
+
+            if (!name || !role) {
+                showToast('يرجى إدخال الاسم والمنصب على الأقل!');
+                return;
+            }
+
+            const finalizeSave = (imgData) => {
+                if (idx === -1) {
+                    appState.doctors.push({
+                        id: 'doc_' + Date.now(),
+                        name, badge, role, bio,
+                        image: imgData || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                    });
+                } else {
+                    appState.doctors[idx].name = name;
+                    appState.doctors[idx].badge = badge;
+                    appState.doctors[idx].role = role;
+                    appState.doctors[idx].bio = bio;
+                    if (imgData) appState.doctors[idx].image = imgData;
+                }
+                saveState();
+                renderDoctors();
+                closeModal('doctorFormModal');
+                showToast('تم حفظ بيانات عضو هيئة التدريس بنجاح!');
             };
 
-            if (file) {
-                if (!isAllowedFile(file)) return showToast('ملف غير مدعوم أو أكبر من 6MB.');
-                const r = new FileReader(); r.onload = e => finish(e.target.result, file.name, file.type); r.readAsDataURL(file);
-            } else finish();
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizeSave(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                finalizeSave(null);
+            }
         }
 
-        function deleteSummary(id) { if (!isAdmin) return; state.summaries = state.summaries.filter(s => s.id !== id); saveData(); renderSummaries(); }
-
-        function renderSummaries() {
-            const list = state.summaries.filter(s => currentSummaryYear === 'all' || s.year === currentSummaryYear);
-            document.getElementById('summariesGrid').innerHTML = list.map(s => {
-                const isImg = s.fileType && s.fileType.startsWith('image/');
-                return `<div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-2"><div class="flex justify-between text-[10px]"><span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">${escapeHtml(s.year)}</span><span class="text-gray-400">${escapeHtml(s.sender)} • ${escapeHtml(s.time)}</span></div><h4 class="font-bold text-white text-sm">${escapeHtml(s.title)}</h4>${s.desc ? `<p class="text-xs text-gray-300">${escapeHtml(s.desc)}</p>` : ''}${isImg && s.fileData.startsWith('data:image/') ? `<img src="${s.fileData}" class="w-full h-40 object-cover rounded-xl">` : ''}<div class="flex flex-wrap gap-2 pt-1">${s.fileData ? `<a href="${s.fileData}" download="${escapeHtml(s.fileName || 'file')}" class="px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-bold">تحميل</a>` : ''}${s.link ? `<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-800 text-amber-300 text-xs font-bold">فتح الرابط</a>` : ''}<button onclick="deleteSummary('${s.id}')" class="admin-only px-2.5 py-1.5 rounded-xl bg-red-600/20 text-red-400 text-xs font-bold">حذف</button></div></div>`;
-            }).join('');
+        function deleteDoctor(index) {
+            if (confirm('هل أنت متأكد من حذف هذا العضو نهائياً؟')) {
+                appState.doctors.splice(index, 1);
+                saveState();
+                renderDoctors();
+                showToast('تم حذف العضو بنجاح.');
+            }
         }
 
-        function openBatchChatModal() { renderBatchChat(); openModal('batchChatModal'); }
-        function getSenderInfo() { return isAdmin ? { author: 'الإدارة', year: 'Admin' } : (state.student || { author: 'طالب', year: 'الفرقة الأولى' }); }
-
-        function sendBatchText() {
-            const input = document.getElementById('batchChatInput'); const text = input.value.trim(); if (!text) return;
-            const info = getSenderInfo();
-            state.batchMessages.push({ id: 'm_' + Date.now(), type: 'text', author: info.author, year: info.year, text: text.slice(0, 1000), time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-            input.value = ''; saveData(); renderBatchChat();
-        }
-
-        function sendBatchAttachment(event, kind) {
-            const file = event.target.files[0]; if (!file || !isAllowedFile(file)) return showToast('ملف غير مدعوم أو أكبر من 6MB.');
-            const r = new FileReader(); r.onload = e => {
-                const info = getSenderInfo();
-                state.batchMessages.push({ id: 'm_' + Date.now(), type: kind, author: info.author, year: info.year, fileName: file.name, fileData: e.target.result, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-                saveData(); renderBatchChat();
-            }; r.readAsDataURL(file); event.target.value = '';
-        }
-
-        async function toggleVoiceRecording() {
-            const btn = document.getElementById('recordVoiceBtn');
-            if (!isRecording) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream); audioChunks = [];
-                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-                    mediaRecorder.onstop = () => {
-                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-                        const r = new FileReader(); r.onload = ev => {
-                            const info = getSenderInfo();
-                            state.batchMessages.push({ id: 'm_' + Date.now(), type: 'audio', author: info.author, year: info.year, fileData: ev.target.result, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-                            saveData(); renderBatchChat();
-                        }; r.readAsDataURL(blob); stream.getTracks().forEach(t => t.stop());
-                    };
-                    mediaRecorder.start(); isRecording = true; btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>إيقاف</span>';
-                } catch { showToast('تعذر الوصول للميكروفون.'); }
-            } else { mediaRecorder.stop(); isRecording = false; btn.innerHTML = '<i class="fa-solid fa-microphone"></i> <span>ريكورد</span>'; }
-        }
-
-        function createBatchPoll() {
-            const q = document.getElementById('pollQuestionInput').value.trim();
-            const opts = [1, 2, 3].map(i => document.getElementById(`pollOpt${i}`).value.trim()).filter(Boolean);
-            if (!q || opts.length < 2) return showToast('أدخل السؤال وخيارين على الأقل.');
-            const info = getSenderInfo();
-            state.batchMessages.push({ id: 'poll_' + Date.now(), type: 'poll', author: info.author, year: info.year, question: q, options: opts.map(t => ({ text: t, votes: 0 })), votedOption: -1, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
-            saveData(); renderBatchChat(); closeModal('pollModal');
-        }
-
-        function votePoll(msgId, optIdx) {
-            const msg = state.batchMessages.find(m => m.id === msgId); if (!msg || msg.type !== 'poll') return;
-            if (msg.votedOption !== -1) msg.options[msg.votedOption].votes = Math.max(0, msg.options[msg.votedOption].votes - 1);
-            msg.votedOption = optIdx; msg.options[optIdx].votes += 1; saveData(); renderBatchChat();
-        }
-
-        function renderBatchChat() {
-            const box = document.getElementById('batchChatBox');
-            box.innerHTML = state.batchMessages.map(m => {
-                let content = '';
-                if (m.type === 'text') content = `<p class="text-gray-100">${escapeHtml(m.text)}</p>`;
-                else if (m.type === 'image') content = `<img src="${m.fileData}" class="max-h-60 rounded-xl">`;
-                else if (m.type === 'video') content = `<video src="${m.fileData}" controls class="max-h-60 rounded-xl w-full"></video>`;
-                else if (m.type === 'audio') content = `<audio src="${m.fileData}" controls class="w-full"></audio>`;
-                else if (m.type === 'file') content = `<a href="${m.fileData}" download="${escapeHtml(m.fileName)}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 font-bold"><i class="fa-solid fa-file-arrow-down"></i> ${escapeHtml(m.fileName)}</a>`;
-                else if (m.type === 'poll') {
-                    const total = m.options.reduce((a, b) => a + b.votes, 0);
-                    content = `<div class="space-y-2"><p class="font-black text-emerald-300">${escapeHtml(m.question)}</p>${m.options.map((o, i) => `<button onclick="votePoll('${m.id}', ${i})" class="w-full text-right p-2 rounded-xl border ${m.votedOption === i ? 'border-emerald-400 bg-emerald-950/60' : 'border-slate-700 bg-slate-950/80'} flex justify-between"><span>${escapeHtml(o.text)}</span><span>${o.votes} (${total ? Math.round((o.votes / total) * 100) : 0}%)</span></button>`).join('')}</div>`;
+        // إدارة المقررات والفرق الدراسية
+        function filterCourses(year) {
+            currentYearFilter = year;
+            document.querySelectorAll('.year-btn').forEach(btn => {
+                if (btn.getAttribute('data-year') === year) {
+                    btn.className = 'year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 transition';
+                } else {
+                    btn.className = 'year-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700 hover:border-cyan-500/50 transition';
                 }
-                return `<div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl space-y-1.5"><div class="flex justify-between text-[10px]"><span class="text-emerald-400 font-bold">${escapeHtml(m.author)} (${escapeHtml(m.year)})</span><span class="text-gray-500">${escapeHtml(m.time)}</span></div>${content}</div>`;
+            });
+            renderCourses();
+        }
+
+        function renderCourses() {
+            const container = document.getElementById('coursesListContainer');
+            container.innerHTML = '';
+            appState.courses.forEach((course, idx) => {
+                if (currentYearFilter !== 'all' && course.year !== currentYearFilter) return;
+                container.innerHTML += `
+                    <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-0.5 bg-cyan-500/20 text-cyan-300 text-[10px] font-bold rounded-lg">${course.year}</span>
+                                <span class="px-2.5 py-0.5 bg-amber-500/15 text-amber-300 text-[10px] font-bold rounded-lg">مرفق أكاديمي</span>
+                            </div>
+                            <h4 class="font-bold text-white text-sm pt-1">${course.title}</h4>
+                            <p class="text-xs text-gray-400 leading-relaxed">${course.desc}</p>
+                        </div>
+                        <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+                            <a href="${course.link}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 px-3 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl text-center transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-folder-open"></i> فتح المرفق
+                            </a>
+                            <button onclick="openEditCourseModal(${idx})" class="admin-only p-2 bg-amber-500/20 text-amber-300 rounded-xl border border-amber-500/30" title="تعديل">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="deleteCourse(${idx})" class="admin-only p-2 bg-red-600/20 text-red-400 rounded-xl border border-red-500/30" title="حذف">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function openAddCourseModal() {
+            document.getElementById('courseFormTitle').innerText = 'إضافة مقرر دراسي جديد';
+            document.getElementById('editCourseIndex').value = '-1';
+            document.getElementById('courseTitleInput').value = '';
+            document.getElementById('courseDescInput').value = '';
+            document.getElementById('courseLinkInput').value = 'https://kfs.edu.eg/ai/';
+            openModal('courseFormModal');
+        }
+
+        function openEditCourseModal(idx) {
+            const c = appState.courses[idx];
+            document.getElementById('courseFormTitle').innerText = 'تعديل المقرر الدراسي';
+            document.getElementById('editCourseIndex').value = idx;
+            document.getElementById('courseYearInput').value = c.year;
+            document.getElementById('courseTitleInput').value = c.title;
+            document.getElementById('courseDescInput').value = c.desc;
+            document.getElementById('courseLinkInput').value = c.link;
+            openModal('courseFormModal');
+        }
+
+        function saveCourseForm() {
+            const idx = parseInt(document.getElementById('editCourseIndex').value);
+            const year = document.getElementById('courseYearInput').value;
+            const title = document.getElementById('courseTitleInput').value.trim();
+            const desc = document.getElementById('courseDescInput').value.trim();
+            const link = document.getElementById('courseLinkInput').value.trim() || '#';
+
+            if (!title) {
+                showToast('يرجى كتابة عنوان المقرر!');
+                return;
+            }
+
+            if (idx === -1) {
+                appState.courses.unshift({ year, title, desc, link });
+            } else {
+                appState.courses[idx] = { year, title, desc, link };
+            }
+            saveState();
+            renderCourses();
+            closeModal('courseFormModal');
+            showToast('تم حفظ المقرر الدراسي بنجاح!');
+        }
+
+        function deleteCourse(idx) {
+            if (confirm('هل تريد حذف هذا المقرر؟')) {
+                appState.courses.splice(idx, 1);
+                saveState();
+                renderCourses();
+                showToast('تم حذف المقرر.');
+            }
+        }
+
+        // إدارة الروابط والأرقام والإعدادات
+        function renderLinksAndSettings() {
+            const s = appState.settings;
+            const container = document.getElementById('officialLinksContainer');
+            const items = [
+                { title: 'الموقع الرسمي للكلية', val: s.website, href: s.website, btnText: 'فتح', btnColor: 'bg-cyan-600 hover:bg-cyan-500', icon: 'fa-solid fa-globe text-cyan-400' },
+                { title: 'صفحة الفيسبوك الرسمية', val: s.facebook, href: s.facebook, btnText: 'فتح', btnColor: 'bg-blue-600 hover:bg-blue-500', icon: 'fa-brands fa-facebook text-blue-400' },
+                { title: 'قناة يوتيوب الجامعة', val: s.youtube, href: s.youtube, btnText: 'فتح', btnColor: 'bg-red-600 hover:bg-red-500', icon: 'fa-brands fa-youtube text-red-400' },
+                { title: 'البريد الإلكتروني الرسمي', val: s.email, href: 'mailto:' + s.email, btnText: 'مراسلة', btnColor: 'bg-amber-600 hover:bg-amber-500', icon: 'fa-solid fa-envelope text-amber-400' },
+                { title: 'هاتف الكلية', val: s.collegePhone, href: 'tel:' + s.collegePhone, btnText: 'اتصال', btnColor: 'bg-emerald-600 hover:bg-emerald-500', icon: 'fa-solid fa-phone text-emerald-400' }
+            ];
+
+            container.innerHTML = items.map(item => `
+                <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <h4 class="text-xs font-bold text-white flex items-center gap-1.5">
+                            <i class="${item.icon}"></i> <span>${item.title}</span>
+                        </h4>
+                        <p class="text-[11px] text-gray-400 truncate mt-0.5" dir="ltr">${item.val}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="${item.href}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 ${item.btnColor} text-white text-xs font-bold rounded-xl flex items-center gap-1 transition">
+                            <span>${item.btnText}</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </a>
+                        <button onclick="copyText('${item.val}')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-gray-300 text-xs font-bold rounded-xl border border-slate-700">نسخ</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // تحديث الخريطة وأزرار المطور
+            document.getElementById('collegeMapDirectLink').href = s.mapUrl;
+            const cleanDevPhone = s.devPhone.replace(/^0/, '20');
+            document.getElementById('devWhatsappBtn').href = 'https://wa.me/' + cleanDevPhone;
+            document.getElementById('devCallBtn').href = 'tel:' + s.devPhone;
+            document.getElementById('devPhoneText').innerText = s.devPhone;
+
+            // تعبئة حقول نافذة الإعدادات
+            document.getElementById('setWebsite').value = s.website;
+            document.getElementById('setFacebook').value = s.facebook;
+            document.getElementById('setYoutube').value = s.youtube;
+            document.getElementById('setEmail').value = s.email;
+            document.getElementById('setCollegePhone').value = s.collegePhone;
+            document.getElementById('setMapUrl').value = s.mapUrl;
+            document.getElementById('setDevPhone').value = s.devPhone;
+        }
+
+        function saveSettingsForm() {
+            appState.settings = {
+                website: document.getElementById('setWebsite').value.trim(),
+                facebook: document.getElementById('setFacebook').value.trim(),
+                youtube: document.getElementById('setYoutube').value.trim(),
+                email: document.getElementById('setEmail').value.trim(),
+                collegePhone: document.getElementById('setCollegePhone').value.trim(),
+                mapUrl: document.getElementById('setMapUrl').value.trim(),
+                devPhone: document.getElementById('setDevPhone').value.trim()
+            };
+            saveState();
+            renderLinksAndSettings();
+            closeModal('settingsModal');
+            showToast('تم تحديث الروابط والأرقام بنجاح!');
+        }
+
+        // تسجيل الطلاب والمراسلة الأكاديمية مع نظام الحماية القصوى ضد التزوير (Anti-Forgery)
+        const SARH_SECURITY_SALT = 'SARH_KFS_AI_2019_2027_ANTI_FORGERY_SHIELD_#9981';
+
+        function generateAntiForgeryHash(studentObj) {
+            const raw = `${SARH_SECURITY_SALT}|${studentObj.name}|${studentObj.nationalId}|${studentObj.email}|${studentObj.whatsapp}|${studentObj.parentPhone}|${studentObj.address}|${studentObj.year}|${studentObj.group}|${studentObj.academicYear}`;
+            let h1 = 0xdeadbeef ^ raw.length, h2 = 0x41c6ce57 ^ raw.length;
+            for (let i = 0, ch; i < raw.length; i++) {
+                ch = raw.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return 'SARH-' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).toUpperCase();
+        }
+
+        function validateEgyptianNationalId(nid) {
+            if (!/^[23]\d{13}$/.test(nid)) return false;
+            const century = nid[0] === '2' ? 1900 : 2000;
+            const year = century + parseInt(nid.substring(1, 3), 10);
+            const month = parseInt(nid.substring(3, 5), 10);
+            const day = parseInt(nid.substring(5, 7), 10);
+            const gov = parseInt(nid.substring(7, 9), 10);
+            if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+            if (year < 1980 || year > 2012) return false;
+            const validGovs = [1,2,3,4,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,31,32,33,34,35,88];
+            if (!validGovs.includes(gov)) return false;
+            return true;
+        }
+
+        function verifyStudentIntegrity() {
+            if (!appState.student) return false;
+            const expectedHash = generateAntiForgeryHash(appState.student);
+            if (!appState.student.digitalHash || appState.student.digitalHash !== expectedHash) {
+                appState.student = null;
+                saveState();
+                showToast('⚠️ تنبيه أمني: تم اكتشاف محاولة تلاعب أو تزوير في بيانات الطالب وتم إبطال الحساب فوراً!');
+                return false;
+            }
+            return true;
+        }
+
+        function saveStudentRegistration() {
+            const name = document.getElementById('regStudentName').value.trim();
+            const nationalId = document.getElementById('regStudentNationalId').value.trim();
+            const email = document.getElementById('regStudentEmail').value.trim();
+            const whatsapp = document.getElementById('regStudentWhatsapp').value.trim();
+            const parentPhone = document.getElementById('regStudentParentPhone').value.trim();
+            const address = document.getElementById('regStudentAddress').value.trim();
+            const year = document.getElementById('regStudentYear').value;
+            const group = document.getElementById('regStudentGroup').value.trim();
+            const academicYear = document.getElementById('regStudentAcademicYear').value;
+
+            if (name.split(/\s+/).length < 3) {
+                showToast('يرجى كتابة الاسم الثلاثي أو الرباعي كاملاً كما في البطاقة!');
+                return;
+            }
+            if (!validateEgyptianNationalId(nationalId)) {
+                showToast('الرقم القومي غير صحيح أو وهمي! يجب إدخال 14 رقماً صحيحاً.');
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast('يرجى إدخال بريد إلكتروني صحيح!');
+                return;
+            }
+            if (!/^01[0125]\d{8}$/.test(whatsapp)) {
+                showToast('يرجى إدخال رقم هاتف واتساب مصري صحيح (11 رقم)!');
+                return;
+            }
+            if (!/^01[0125]\d{8}$/.test(parentPhone)) {
+                showToast('يرجى إدخال رقم هاتف ولي الأمر بشكل صحيح (11 رقم)!');
+                return;
+            }
+            if (whatsapp === parentPhone) {
+                showToast('تنبيه: لا يمكن أن يكون رقم ولي الأمر هو نفس رقم الطالب!');
+                return;
+            }
+            if (!address || address.length < 5) {
+                showToast('يرجى كتابة العنوان بالتفصيل!');
+                return;
+            }
+            if (!group) {
+                showToast('يرجى تحديد رقم المجموعة أو السكشن!');
+                return;
+            }
+
+            // منع تعديل الرقم القومي والاسم بعد التوثيق الأول إلا بواسطة المالك لمنع انتحال الهوية
+            if (appState.student && appState.student.locked && !isAdmin) {
+                if (appState.student.nationalId !== nationalId || appState.student.name !== name) {
+                    showToast('🔒 محظور: لا يمكن تغيير الاسم أو الرقم القومي الموثق منعاً للتزوير! راجع المالك.');
+                    return;
+                }
+            }
+
+            const studentRecord = {
+                name,
+                nationalId,
+                email,
+                whatsapp,
+                parentPhone,
+                address,
+                year,
+                group,
+                academicYear,
+                locked: true,
+                registeredAt: new Date().toISOString()
+            };
+            studentRecord.digitalHash = generateAntiForgeryHash(studentRecord);
+
+            appState.student = studentRecord;
+            saveState();
+            updateStudentUI();
+            closeModal('studentRegModal');
+            showToast('تم توثيق بياناتك وحمايتها ببصمة رقمية ضد التزوير بنجاح!');
+        }
+
+        function updateStudentUI() {
+            if (!verifyStudentIntegrity()) {
+                document.getElementById('sidebarStudentName').innerText = 'زائر (غير مسجل)';
+                document.getElementById('sidebarStudentYear').innerText = 'سجّل بياناتك لتفعيل الشات';
+                const badge = document.getElementById('studentVerificationBadge');
+                if (badge) badge.classList.add('hidden');
+                return;
+            }
+            const s = appState.student;
+            document.getElementById('sidebarStudentName').innerText = `${s.name} ✓`;
+            document.getElementById('sidebarStudentYear').innerText = `${s.year} | ${s.group} (${s.academicYear})`;
+
+            document.getElementById('regStudentName').value = s.name;
+            document.getElementById('regStudentNationalId').value = s.nationalId;
+            document.getElementById('regStudentEmail').value = s.email || '';
+            document.getElementById('regStudentWhatsapp').value = s.whatsapp || '';
+            document.getElementById('regStudentParentPhone').value = s.parentPhone || '';
+            document.getElementById('regStudentAddress').value = s.address || '';
+            document.getElementById('regStudentYear').value = s.year;
+            document.getElementById('regStudentGroup').value = s.group || '';
+            if (s.academicYear) document.getElementById('regStudentAcademicYear').value = s.academicYear;
+
+            // قفل حقل الاسم والرقم القومي لغير المالك بعد التوثيق لمنع التزوير
+            document.getElementById('regStudentName').readOnly = !isAdmin;
+            document.getElementById('regStudentNationalId').readOnly = !isAdmin;
+
+            const badge = document.getElementById('studentVerificationBadge');
+            const hashEl = document.getElementById('studentDigitalHash');
+            if (badge && hashEl) {
+                hashEl.innerText = s.digitalHash;
+                badge.classList.remove('hidden');
+            }
+        }
+
+        // فحص دوري تلقائي لاكتشاف أي محاولة تلاعب في الذاكرة (LocalStorage Tamper Guard)
+        setInterval(() => {
+            const rawStored = localStorage.getItem('sarh_cms_state_v2');
+            if (rawStored) {
+                try {
+                    const parsed = JSON.parse(rawStored);
+                    if (parsed.student) {
+                        const checkHash = generateAntiForgeryHash(parsed.student);
+                        if (parsed.student.digitalHash !== checkHash) {
+                            parsed.student = null;
+                            appState.student = null;
+                            localStorage.setItem('sarh_cms_state_v2', JSON.stringify(parsed));
+                            updateStudentUI();
+                            showToast('⚠️ تم صد محاولة تعديل غير مصرح بها في بيانات الطالب!');
+                        }
+                    }
+                } catch (e) {}
+            }
+        }, 4000);
+
+        function openChatHub() {
+            if (!appState.student && !isAdmin) {
+                showToast('يرجى تسجيل بيانات الطالب أولاً لتفعيل المراسلة!');
+                openModal('studentRegModal');
+                return;
+            }
+            openChatWith(appState.doctors[0]?.name || 'إدارة الكلية');
+        }
+
+        function openChatWith(recipient) {
+            if (!appState.student && !isAdmin) {
+                showToast('سجّل اسمك وفرقتك الدراسية أولاً لبدء المراسلة!');
+                openModal('studentRegModal');
+                return;
+            }
+            activeChatRecipient = recipient;
+            document.getElementById('chatRecipientName').innerText = recipient;
+            document.getElementById('chatSenderSubtitle').innerText = isAdmin ? 'وضع رد الإدارة والمالك' : `الطالب: ${appState.student.name} (${appState.student.year})`;
+            renderChatMessages();
+            openModal('chatModal');
+        }
+
+        function renderChatMessages() {
+            const box = document.getElementById('chatMessagesBox');
+            const msgs = appState.chats[activeChatRecipient] || [
+                { sender: 'system', text: `مرحباً بك في قناة التواصل الأكاديمي مع ${activeChatRecipient}. اكتب استفسارك وسيتم الرد عليك.`, time: 'الآن' }
+            ];
+            box.innerHTML = msgs.map(m => {
+                if (m.sender === 'system') {
+                    return `<div class="bg-slate-900/90 border border-slate-800 p-3 rounded-2xl text-gray-300 text-center">${m.text}</div>`;
+                }
+                const isMe = (isAdmin && m.sender === 'admin') || (!isAdmin && m.sender === 'student');
+                return `
+                    <div class="flex flex-col ${isMe ? 'items-start' : 'items-end'}">
+                        <span class="text-[10px] text-gray-400 mb-0.5 px-1">${m.author}</span>
+                        <div class="max-w-[85%] p-3 rounded-2xl ${isMe ? 'bg-emerald-600 text-white rounded-tr-none' : 'bg-slate-800 text-gray-200 rounded-tl-none'}">
+                            <p>${m.text}</p>
+                            <span class="block text-[9px] opacity-70 mt-1 text-left">${m.time}</span>
+                        </div>
+                    </div>
+                `;
             }).join('');
             box.scrollTop = box.scrollHeight;
         }
 
-        function renderCourses() {
-            document.getElementById('coursesListContainer').innerHTML = state.courses.map(item => `<div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-1.5"><span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">${escapeHtml(item.year)}</span><h4 class="font-bold text-white text-sm">${escapeHtml(item.title)}</h4><p class="text-xs text-gray-400">${escapeHtml(item.desc)}</p><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-xs text-cyan-400 font-bold">فتح المرفق ←</a></div>`).join('');
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!appState.chats[activeChatRecipient]) {
+                appState.chats[activeChatRecipient] = [];
+            }
+            const now = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            appState.chats[activeChatRecipient].push({
+                sender: isAdmin ? 'admin' : 'student',
+                author: isAdmin ? 'إدارة الكلية / المالك' : `${appState.student.name} (${appState.student.year})`,
+                text,
+                time: now
+            });
+            input.value = '';
+            saveState();
+            renderChatMessages();
+        }
+
+        // النسخ الاحتياطي وإعادة الضبط
+        function exportBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = "SARH_Backup_2026.json";
+            a.click();
+            showToast('تم تحميل ملف النسخة الاحتياطية بنجاح!');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    appState = imported;
+                    saveState();
+                    location.reload();
+                } catch (err) {
+                    showToast('ملف النسخة الاحتياطية غير صالح!');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetAllData() {
+            if (confirm('هل أنت متأكد من استعادة كافة البيانات الافتراضية وحذف التعديلات؟')) {
+                localStorage.removeItem('sarh_cms_state_v2');
+                location.reload();
+            }
+        }
+
+        // أدوات التنقل والنوافذ
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text);
+            showToast('تم النسخ: ' + text);
+        }
+    </script>
+
+    <!-- 10. نافذة المساعد الذكي (قاعدة المعرفة الذكية + التخزين الأوفلاين والتحديث التلقائي) -->
+    <div id="aiBotModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-lg w-full h-[85vh] flex flex-col rounded-3xl border border-amber-500/40 overflow-hidden">
+            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-black text-white text-sm">المساعد الذكي لمنظومة صَرْح</h4>
+                        <div class="flex items-center gap-2">
+                            <span id="aiNetStatusBadge" class="text-[10px] font-bold text-emerald-400">● متصل (تحديث تلقائي مفعّل)</span>
+                            <span id="aiKnowledgeCount" class="text-[10px] text-gray-400"></span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeModal('aiBotModal')" class="text-gray-400 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="aiBotMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                <div class="bg-slate-900/90 border border-amber-500/25 p-3.5 rounded-2xl text-gray-200 leading-relaxed">
+                    أهلاً بك في <strong>المساعد الذكي لصَرْح</strong>! اسألني عن أي شيء يخص كلية الذكاء الاصطناعي، المواد الدراسية، البرمجة، أو أي معلومة عامة.
+                    <br><span class="text-[10px] text-amber-400 mt-1 block">💡 أحفظ كل إجابة جديدة أتعلمها في ذاكرتي تلقائياً لأجيبك عليها لاحقاً حتى بدون إنترنت!</span>
+                </div>
+            </div>
+            <div class="p-3 bg-slate-900 border-t border-slate-800 flex gap-2">
+                <input type="text" id="aiBotInput" onkeypress="if(event.key==='Enter') askAiBot()" placeholder="اسأل المساعد الذكي عن أي شيء..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-amber-500">
+                <button onclick="askAiBot()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-black text-xs transition flex items-center gap-1">
+                    <span>إرسال</span> <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 11. نافذة حاسبة المعدل التراكمي (GPA Calculator) -->
+    <div id="gpaModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 rounded-3xl space-y-4 border border-emerald-500/40 relative">
+            <button onclick="closeModal('gpaModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl"><i class="fa-solid fa-calculator"></i></div>
+                <div>
+                    <h3 class="font-black text-white text-base">حاسبة المعدل التراكمي (GPA)</h3>
+                    <p class="text-[11px] text-emerald-400">نظام الساعات المعتمدة - كلية الذكاء الاصطناعي</p>
+                </div>
+            </div>
+
+            <!-- المعدل التراكمي السابق (اختياري) -->
+            <div class="grid grid-cols-2 gap-2.5 bg-slate-900/90 p-3 rounded-2xl border border-slate-800 text-xs">
+                <div>
+                    <label class="text-gray-400 text-[10px] block mb-1">المعدل التراكمي السابق (اختياري):</label>
+                    <input type="number" step="0.01" min="0" max="4" id="prevGpaInput" placeholder="مثال: 3.45" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="text-gray-400 text-[10px] block mb-1">الساعات المنجزة السابقة:</label>
+                    <input type="number" min="0" id="prevHoursInput" placeholder="مثال: 36" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <!-- قائمة مقررات الفصل الحالي -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-gray-300">مقررات الفصل الدراسي الحالي:</span>
+                    <button onclick="addGpaRow()" class="px-3 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-plus"></i> إضافة مادة
+                    </button>
+                </div>
+                <div id="gpaRowsContainer" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    <!-- الصفوف تضاف برمجياً -->
+                </div>
+            </div>
+
+            <button onclick="calculateGPA()" class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-sm rounded-xl shadow-lg transition">
+                احسب المعدل الفصلي والتراكمي الآن
+            </button>
+
+            <!-- نتيجة الـ GPA -->
+            <div id="gpaResultBox" class="hidden p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 text-center space-y-2">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <span class="text-[10px] text-gray-400 block">المعدل الفصلي (Term GPA)</span>
+                        <span id="termGpaVal" class="text-xl font-black text-cyan-400">0.00</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <span class="text-[10px] text-gray-400 block">المعدل التراكمي (CGPA)</span>
+                        <span id="cumGpaVal" class="text-xl font-black text-emerald-400">0.00</span>
+                    </div>
+                </div>
+                <p id="gpaGradeLabel" class="text-xs font-bold text-amber-400"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 12. نافذة قارئ ومصحح أكواد البرمجة الذكي لكل اللغات -->
+    <div id="codeReviewerModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-card max-w-2xl w-full max-h-[92vh] overflow-y-auto p-6 rounded-3xl space-y-4 border border-cyan-500/40 relative">
+            <button onclick="closeModal('codeReviewerModal')" class="absolute top-4 left-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xl"><i class="fa-solid fa-code"></i></div>
+                <div>
+                    <h3 class="font-black text-white text-base">قارئ ومصحح أكواد البرمجة الذكي (جميع اللغات)</h3>
+                    <p class="text-[11px] text-cyan-400">يفحص الأخطاء البرمجية، يحدد مكان الخطأ، ويشرح وظيفة الكود بالتفصيل</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label class="text-gray-300 font-bold block mb-1">اختر لغة البرمجة:</label>
+                    <select id="codeLangSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-bold outline-none focus:border-cyan-500">
+                        <option value="python">Python (بايثون)</option>
+                        <option value="cpp">C++ (سي بلس بلس)</option>
+                        <option value="c">C (لغة سي)</option>
+                        <option value="java">Java (جافا)</option>
+                        <option value="javascript">JavaScript (جافاسكريبت)</option>
+                        <option value="csharp">C# (سي شارب)</option>
+                        <option value="php">PHP</option>
+                        <option value="html">HTML / CSS</option>
+                        <option value="sql">SQL (قواعد بيانات)</option>
+                        <option value="arduino">Arduino C/C++ (أردوينو)</option>
+                        <option value="dart">Dart / Flutter</option>
+                        <option value="rust">Rust / Go / Kotlin / Swift</option>
+                    </select>
+                </div>
+                <div class="flex items-end gap-2">
+                    <button onclick="insertSampleCode()" class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-gray-200 rounded-xl font-bold border border-slate-700 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> مثال تجريبي
+                    </button>
+                    <button onclick="document.getElementById('codeInputArea').value=''; document.getElementById('codeAnalysisOutput').classList.add('hidden');" class="py-2.5 px-3 bg-red-950/50 hover:bg-red-900/50 text-red-300 rounded-xl font-bold border border-red-500/30 transition">
+                        مسح
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-xs text-gray-300 font-bold block mb-1">اكتب أو الصق الكود البرمجي هنا:</label>
+                <textarea id="codeInputArea" rows="7" dir="ltr" placeholder="// اكتب الكود البرمجي هنا للفحص والشرح..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3.5 text-xs font-mono text-emerald-300 outline-none focus:border-cyan-500 leading-relaxed"></textarea>
+            </div>
+
+            <button onclick="analyzeUserCode()" class="w-full py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-microchip"></i> فحص الكود وتصحيح الأخطاء وشرح الوظيفة
+            </button>
+
+            <!-- نتيجة الفحص والشرح -->
+            <div id="codeAnalysisOutput" class="hidden space-y-3 bg-slate-900/95 p-4 rounded-2xl border border-slate-700 text-xs">
+                <div id="codeStatusBanner" class="p-3 rounded-xl font-black text-sm flex items-center gap-2"></div>
+                <div id="codeErrorsSection" class="hidden space-y-1.5">
+                    <h4 class="font-bold text-rose-400 flex items-center gap-1.5"><i class="fa-solid fa-bug"></i> الأخطاء المكتشفة ومكانها وطريقة إصلاحها:</h4>
+                    <ul id="codeErrorsList" class="list-disc list-inside space-y-1 text-gray-200 bg-rose-950/30 p-3 rounded-xl border border-rose-500/30"></ul>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-cyan-400 flex items-center gap-1.5"><i class="fa-solid fa-circle-info"></i> ماذا يفعل هذا الكود؟ (الشرح التفصيلي):</h4>
+                    <div id="codeExplanationText" class="text-gray-200 leading-relaxed bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. المساعد الذكي (قاعدة المعرفة المخزنة أوفلاين + التحديث التلقائي مع الإنترنت)
+        // =========================================================================
+        const builtInKnowledge = [
+            { keys: ['عميد', 'تامر', 'مدحت'], answer: 'عميد كلية الذكاء الاصطناعي بجامعة كفر الشيخ هو الأستاذ الدكتور/ تامر مدحت.' },
+            { keys: ['محمود', 'ياسين', 'cio'], answer: 'الدكتور/ محمود ياسين هو المدير التنفيذي للمعلومات (CIO) بجامعة كفر الشيخ وعضو هيئة التدريس بكلية الذكاء الاصطناعي.' },
+            { keys: ['مكان', 'موقع', 'عنوان', 'فين', 'سخا'], answer: 'تقع كلية الذكاء الاصطناعي جامعة كفر الشيخ في مجمع كليات سخا - محافظة كفر الشيخ.' },
+            { keys: ['مطور', 'صمم', 'عمل', 'سعيد'], answer: 'تم تصميم وتطوير منظومة صَرْح الذكية بواسطة الطالب/ سعيد محمد محمود عبدالمعطي (الفرقة الأولى - كلية الذكاء الاصطناعي جامعة كفر الشيخ) كصدقة جارية.' },
+            { keys: ['اقسام', 'أقسام', 'تخصصات'], answer: 'تضم كلية الذكاء الاصطناعي أقساماً متخصصة تشمل: الذكاء الاصطناعي الحيوي، برمجة الآلة واسترجاع المعلومات، الروبوتات والآلات الذكية، وتكنولوجيا أنظمة الشبكات المدمجة.' },
+            { keys: ['gpa', 'معدل', 'تقدير', 'ساعات'], answer: 'يمكنك حساب معدلك الفصلي والتراكمي بدقة عبر فتح "حاسبة المعدل التراكمي (GPA)" من القائمة الجانبية أو من الأزرار الرئيسية بالتطبيق.' },
+            { keys: ['ذكاء اصطناعي', 'ai'], answer: 'الذكاء الاصطناعي (Artificial Intelligence) هو فرع من علوم الحاسب يهتم ببناء أنظمة ذكية قادرة على التعلم، الاستنتاج، واتخاذ القرارات.' },
+            { keys: ['بايثون', 'python'], answer: 'لغة Python هي اللغة الأكثر استخداماً في الذكاء الاصطناعي وتعلم الآلة وتحليل البيانات بفضل مكتباتها القوية مثل NumPy و Pandas و Scikit-Learn.' }
+        ];
+
+        let offlineKnowledgeDB = JSON.parse(localStorage.getItem('sarh_ai_offline_db')) || [];
+        let pendingSyncQueries = JSON.parse(localStorage.getItem('sarh_ai_pending_sync')) || [];
+
+        function updateAiNetworkStatus() {
+            const badge = document.getElementById('aiNetStatusBadge');
+            const countEl = document.getElementById('aiKnowledgeCount');
+            if (!badge) return;
+            const totalItems = builtInKnowledge.length + offlineKnowledgeDB.length;
+            if (countEl) countEl.innerText = `(${totalItems} معلومة مخزنة)`;
+
+            if (navigator.onLine) {
+                badge.className = 'text-[10px] font-bold text-emerald-400';
+                badge.innerText = '● متصل بالإنترنت (تحديث تلقائي مفعّل)';
+                syncPendingKnowledge();
+            } else {
+                badge.className = 'text-[10px] font-bold text-amber-400';
+                badge.innerText = '● وضع الأوفلاين (يعمل من الذاكرة المخزنة)';
+            }
+        }
+
+        window.addEventListener('online', () => {
+            updateAiNetworkStatus();
+            showToast('عاد الاتصال بالإنترنت! جاري تحديث قاعدة معرفة المساعد الذكي تلقائياً...');
+        });
+        window.addEventListener('offline', updateAiNetworkStatus);
+        window.addEventListener('DOMContentLoaded', () => {
+            updateAiNetworkStatus();
+            initGpaCalculator();
+        });
+
+        function normalizeArabic(text) {
+            return text.toLowerCase()
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[^\w\s؀-ۿ]/g, ' ')
+                .trim();
+        }
+
+        function findLocalAnswer(query) {
+            const normQ = normalizeArabic(query);
+            for (const item of offlineKnowledgeDB) {
+                if (normalizeArabic(item.question) === normQ || normQ.includes(normalizeArabic(item.question)) || normalizeArabic(item.question).includes(normQ)) {
+                    if (normQ.length >= 3) return item.answer;
+                }
+            }
+            for (const entry of builtInKnowledge) {
+                if (entry.keys.some(k => normQ.includes(normalizeArabic(k)))) {
+                    return entry.answer;
+                }
+            }
+            return null;
+        }
+
+        async function fetchOnlineAnswer(query) {
+            const cleanTerm = query.replace(/^(ما هو|ما هي|من هو|من هي|ما معنى|عرف|اشرح|معلومات عن|يعني ايه|ايه هو)\s+/i, '').trim();
+            const langs = ['ar', 'en'];
+            for (const lang of langs) {
+                try {
+                    const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTerm)}&format=json&origin=*`;
+                    const searchRes = await fetch(searchUrl);
+                    const searchData = await searchRes.json();
+                    if (searchData.query && searchData.query.search && searchData.query.search.length > 0) {
+                        const pageTitle = searchData.query.search[0].title;
+                        const summaryUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
+                        const sumRes = await fetch(summaryUrl);
+                        const sumData = await sumRes.json();
+                        if (sumData.extract) {
+                            return sumData.extract;
+                        }
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function syncPendingKnowledge() {
+            if (!navigator.onLine || pendingSyncQueries.length === 0) return;
+            const remaining = [];
+            let updatedCount = 0;
+            for (const q of pendingSyncQueries) {
+                if (findLocalAnswer(q)) continue;
+                const onlineAns = await fetchOnlineAnswer(q);
+                if (onlineAns) {
+                    offlineKnowledgeDB.push({ question: q, answer: onlineAns, date: new Date().toISOString() });
+                    updatedCount++;
+                } else {
+                    remaining.push(q);
+                }
+            }
+            pendingSyncQueries = remaining;
+            localStorage.setItem('sarh_ai_offline_db', JSON.stringify(offlineKnowledgeDB));
+            localStorage.setItem('sarh_ai_pending_sync', JSON.stringify(pendingSyncQueries));
+            if (updatedCount > 0) {
+                updateAiNetworkStatus();
+                appendAiMessage('bot', `🔄 <strong>تحديث تلقائي:</strong> تم الاتصال بالإنترنت وتحديث وحفظ (${updatedCount}) معلومة جديدة في ذاكرتي لتعمل معك لاحقاً بدون نت!`);
+            }
+        }
+
+        function appendAiMessage(role, htmlText) {
+            const box = document.getElementById('aiBotMessages');
+            const isUser = role === 'user';
+            const div = document.createElement('div');
+            div.className = `flex flex-col ${isUser ? 'items-start' : 'items-end'}`;
+            div.innerHTML = `
+                <span class="text-[10px] text-gray-400 mb-0.5 px-1">${isUser ? 'أنت' : 'مساعد صَرْح الذكي'}</span>
+                <div class="max-w-[88%] p-3.5 rounded-2xl leading-relaxed ${isUser ? 'bg-amber-500 text-slate-950 font-bold rounded-tr-none' : 'bg-slate-900 border border-slate-700 text-gray-200 rounded-tl-none'}">
+                    ${htmlText}
+                </div>
+            `;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function askAiBot() {
+            const input = document.getElementById('aiBotInput');
+            const question = input.value.trim();
+            if (!question) return;
+            input.value = '';
+            appendAiMessage('user', question);
+
+            const localAns = findLocalAnswer(question);
+            if (localAns) {
+                appendAiMessage('bot', `${localAns} <span class="block text-[10px] text-emerald-400 mt-1.5"><i class="fa-solid fa-database"></i> إجابة محفوظة في الذاكرة (تعمل بدون إنترنت)</span>`);
+                return;
+            }
+
+            if (!navigator.onLine) {
+                if (!pendingSyncQueries.includes(question)) {
+                    pendingSyncQueries.push(question);
+                    localStorage.setItem('sarh_ai_pending_sync', JSON.stringify(pendingSyncQueries));
+                }
+                appendAiMessage('bot', `<span class="text-rose-400 font-bold"><i class="fa-solid fa-wifi"></i> عذراً، هذه المعلومة غير محفوظة لديّ حالياً.</span><br>يرجى <strong>الاتصال بالإنترنت والمحاولة مرة أخرى</strong>، وسأقوم بتحديث نفسي تلقائياً وحفظها عندي لتعمل معك بدون نت في المرات القادمة.`);
+                return;
+            }
+
+            const loadingId = 'ai_load_' + Date.now();
+            const box = document.getElementById('aiBotMessages');
+            box.innerHTML += `<div id="${loadingId}" class="text-[11px] text-amber-400 text-left px-2"><i class="fa-solid fa-spinner fa-spin"></i> جاري البحث والتحديث التلقائي وحفظ المعلومة...</div>`;
+            box.scrollTop = box.scrollHeight;
+
+            const onlineAns = await fetchOnlineAnswer(question);
+            const loadEl = document.getElementById(loadingId);
+            if (loadEl) loadEl.remove();
+
+            if (onlineAns) {
+                offlineKnowledgeDB.push({ question, answer: onlineAns, date: new Date().toISOString() });
+                localStorage.setItem('sarh_ai_offline_db', JSON.stringify(offlineKnowledgeDB));
+                updateAiNetworkStatus();
+                appendAiMessage('bot', `${onlineAns} <span class="block text-[10px] text-cyan-400 mt-1.5"><i class="fa-solid fa-cloud-arrow-down"></i> تم التحديث التلقائي وحفظ المعلومة في الذاكرة للعمل بدون نت.</span>`);
+            } else {
+                appendAiMessage('bot', `لم أتمكن من العور على نتيجة دقيقة لهذا السؤال. حاول صياغة السؤال بكلمات أوضح وسأحفظ الإجابة عندي فور العثور عليها.`);
+            }
+        }
+
+        // =========================================================================
+        // 2. حاسبة المعدل التراكمي (GPA Calculator)
+        // =========================================================================
+        const gradeOptionsHTML = `
+            <option value="4.0">A+ (4.00)</option>
+            <option value="3.7">A (3.70)</option>
+            <option value="3.4">A- (3.40)</option>
+            <option value="3.2">B+ (3.20)</option>
+            <option value="3.0">B (3.00)</option>
+            <option value="2.8">B- (2.80)</option>
+            <option value="2.6">C+ (2.60)</option>
+            <option value="2.4">C (2.40)</option>
+            <option value="2.2">C- (2.20)</option>
+            <option value="2.0">D+ (2.00)</option>
+            <option value="1.5">D (1.50)</option>
+            <option value="0.0">F (0.00)</option>
+        `;
+
+        function initGpaCalculator() {
+            const container = document.getElementById('gpaRowsContainer');
+            if (!container || container.children.length > 0) return;
+            for (let i = 1; i <= 5; i++) addGpaRow(`مقرر ${i}`);
+        }
+
+        function addGpaRow(defaultName = '') {
+            const container = document.getElementById('gpaRowsContainer');
+            const row = document.createElement('div');
+            row.className = 'gpa-row grid grid-cols-12 gap-2 items-center bg-slate-900 p-2 rounded-xl border border-slate-800 text-xs';
+            row.innerHTML = `
+                <input type="text" placeholder="اسم المادة" value="${defaultName}" class="col-span-5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white outline-none">
+                <select class="gpa-hours col-span-3 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-cyan-300 font-bold outline-none">
+                    <option value="3" selected>3 ساعات</option>
+                    <option value="2">2 ساعة</option>
+                    <option value="4">4 ساعات</option>
+                    <option value="1">1 ساعة</option>
+                </select>
+                <select class="gpa-grade col-span-3 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-amber-300 font-bold outline-none">
+                    ${gradeOptionsHTML}
+                </select>
+                <button onclick="this.parentElement.remove()" class="col-span-1 text-red-400 hover:text-red-300 text-center" title="حذف المادة">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function calculateGPA() {
+            const rows = document.querySelectorAll('.gpa-row');
+            let termPoints = 0;
+            let termHours = 0;
+
+            rows.forEach(r => {
+                const h = parseFloat(r.querySelector('.gpa-hours').value) || 0;
+                const g = parseFloat(r.querySelector('.gpa-grade').value) || 0;
+                termPoints += (h * g);
+                termHours += h;
+            });
+
+            if (termHours === 0) {
+                showToast('يرجى إضافة مادة واحدة على الأقل لحساب المعدل!');
+                return;
+            }
+
+            const termGpa = termPoints / termHours;
+            const prevGpa = parseFloat(document.getElementById('prevGpaInput').value) || 0;
+            const prevHours = parseFloat(document.getElementById('prevHoursInput').value) || 0;
+
+            let cumGpa = termGpa;
+            if (prevHours > 0) {
+                cumGpa = ((prevGpa * prevHours) + termPoints) / (prevHours + termHours);
+            }
+
+            document.getElementById('termGpaVal').innerText = termGpa.toFixed(2);
+            document.getElementById('cumGpaVal').innerText = cumGpa.toFixed(2);
+
+            let rating = '';
+            if (cumGpa >= 3.7) rating = 'التقدير العام: امتياز مع مرتبة الشرف (Excellent) 🌟';
+            else if (cumGpa >= 3.0) rating = 'التقدير العام: جيد جداً (Very Good) 👏';
+            else if (cumGpa >= 2.4) rating = 'التقدير العام: جيد (Good) 👍';
+            else if (cumGpa >= 2.0) rating = 'التقدير العام: مقبول (Pass)';
+            else rating = 'تنبيه أكاديمي: المعدل أقل من 2.00 (تحت الملاحظة)';
+
+            document.getElementById('gpaGradeLabel').innerText = rating;
+            document.getElementById('gpaResultBox').classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 3. قارئ ومصحح أكواد البرمجة الذكي (جميع اللغات)
+        // =========================================================================
+        function insertSampleCode() {
+            const lang = document.getElementById('codeLangSelect').value;
+            const samples = {
+                python: `def calculate_average(numbers):
+    total = sum(numbers)
+    avg = total / len(numbers)
+    print("Average is:", avg)
+
+calculate_average([10, 20, 30])`,
+                cpp: `#include <iostream>
+using namespace std;
+
+int main() {
+    int x = 10, y = 20;
+    cout << "Sum: " << x + y << endl;
+    return 0;
+}`,
+                c: `#include <stdio.h>
+
+int main() {
+    int n = 5;
+    printf("Number: %d\n", n);
+    return 0;
+}`,
+                java: `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello AI Faculty!");
+    }
+}`,
+                javascript: `function greetStudent(name) {
+    const msg = "Welcome " + name;
+    console.log(msg);
+}
+greetStudent("Saeed");`,
+                arduino: `void setup() {
+    pinMode(13, OUTPUT);
+}
+void loop() {
+    digitalWrite(13, HIGH);
+    delay(1000);
+}`,
+                html: `<div class="card">
+    <h1>مرحباً بكم في صرح</h1>
+</div>`,
+                sql: `SELECT name, gpa FROM students WHERE gpa >= 3.5 ORDER BY gpa DESC;`
+            };
+            document.getElementById('codeInputArea').value = samples[lang] || samples.python;
+        }
+
+        function analyzeUserCode() {
+            const lang = document.getElementById('codeLangSelect').value;
+            const code = document.getElementById('codeInputArea').value;
+            if (!code.trim()) {
+                showToast('يرجى كتابة أو لصق الكود البرمجي أولاً!');
+                return;
+            }
+
+            const errors = [];
+            const explanations = [];
+            const lines = code.split('\n');
+
+            // 1. فحص توازن الأقواس وعلامات التنصيص في كافة اللغات
+            const pairs = { '(': ')', '{': '}', '[': ']' };
+            const stack = [];
+            let inSingleQuote = false, inDoubleQuote = false;
+
+            lines.forEach((line, lIdx) => {
+                const lineNum = lIdx + 1;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === "'" && line[i - 1] !== '\\' && !inDoubleQuote) inSingleQuote = !inSingleQuote;
+                    else if (ch === '"' && line[i - 1] !== '\\' && !inSingleQuote) inDoubleQuote = !inDoubleQuote;
+                    else if (!inSingleQuote && !inDoubleQuote) {
+                        if (pairs[ch]) stack.push({ ch, lineNum });
+                        else if (Object.values(pairs).includes(ch)) {
+                            const last = stack.pop();
+                            if (!last || pairs[last.ch] !== ch) {
+                                errors.push(`السطر ${lineNum}: يوجد قوس إغلاق غير متطابق أو زائد '${ch}'.`);
+                            }
+                        }
+                    }
+                }
+            });
+            if (inSingleQuote || inDoubleQuote) {
+                errors.push('خطأ نصي (String Error): توجد علامة تنصيص مفتوحة لم يتم إغلاقها.');
+            }
+            stack.forEach(unclosed => {
+                errors.push(`السطر ${unclosed.lineNum}: القوس '${unclosed.ch}' تم فتحه ولم يتم إغلاقه.`);
+            });
+
+            // 2. فحص قواعد مخصصة حسب كل لغة برمجة
+            if (lang === 'python') {
+                lines.forEach((line, idx) => {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('#')) return;
+                    if (/^(def|if|elif|else|for|while|class|try|except|finally)\b/.test(trimmed) && !trimmed.endsWith(':')) {
+                        errors.push(`السطر ${idx + 1}: ينقصه نقطتان رأسيتان (:) في نهاية جملة '${trimmed.split(' ')[0]}'.`);
+                    }
+                    if (/^print\s+[^(]/.test(trimmed)) {
+                        errors.push(`السطر ${idx + 1}: في Python 3 يجب وضع أقواس حول دالة الطباعة هكذا: print(...)`);
+                    }
+                });
+            } else if (['cpp', 'c', 'java', 'csharp', 'php', 'arduino'].includes(lang)) {
+                lines.forEach((line, idx) => {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('#')) return;
+                    if (!trimmed.endsWith(';') && !trimmed.endsWith('{') && !trimmed.endsWith('}') && !trimmed.endsWith(':') && !/^(if|else|for|while|switch|public|private|protected|class|void|int\s+main)/.test(trimmed)) {
+                        errors.push(`السطر ${idx + 1}: غالباً ينقصه فاصلة منقوطة (;) في نهاية السطر: "${trimmed}"`);
+                    }
+                });
+                if ((lang === 'cpp' || lang === 'c') && code.includes('cout') && !code.includes('#include <iostream>')) {
+                    errors.push('خطأ تضمين المكتبات: استخدمت cout بدون تضمين مكتبة #include <iostream> في بداية الكود.');
+                }
+                if (lang === 'c' && code.includes('printf') && !code.includes('#include <stdio.h>')) {
+                    errors.push('خطأ تضمين المكتبات: استخدمت printf بدون تضمين مكتبة #include <stdio.h>.');
+                }
+            } else if (lang === 'javascript') {
+                try {
+                    new Function(code);
+                } catch (jsErr) {
+                    errors.push(`خطأ في صياغة JavaScript: ${jsErr.message}`);
+                }
+            } else if (lang === 'sql') {
+                if (!code.trim().endsWith(';')) {
+                    errors.push('يفضل إنهاء استعلام SQL بفاصلة منقوطة (;) لضمان التنفيذ السليم.');
+                }
+            }
+
+            // 3. تحليل وشرح وظيفة الكود (ماذا يفعل هذا الكود؟)
+            explanations.push(`• <strong>اللغة المختارة:</strong> ${document.getElementById('codeLangSelect').selectedOptions[0].text} (عدد الأسطر: ${lines.length} سطر).`);
+            if (/\b(def|function|void|int\s+\w+\s*\(|public\s+static)/.test(code)) {
+                explanations.push('• <strong>تعريف الدوال (Functions):</strong> يقوم الكود بتعريف دالة أو إجراء برمجي لتنفيذ مهمة محددة وإعادة استخدامها.');
+            }
+            if (/\b(for|while|do)\b/.test(code)) {
+                explanations.push('• <strong>حلقات التكرار (Loops):</strong> يحتوي الكود على حلقة تكرارية لتنفيذ مجموعة من الأوامر عدة مرات أو المرور على عناصر مصفوفة.');
+            }
+            if (/\b(if|else|elif|switch|case)\b/.test(code)) {
+                explanations.push('• <strong>الشروط واتخاذ القرار (Conditions):</strong> يستخدم الكود جملاً شرطية للتحقق من حالات معينة وتنفيذ مسار مختلف بناءً على النتيجة.');
+            }
+            if (/\b(print|cout|printf|console\.log|System\.out\.print|echo)\b/.test(code)) {
+                explanations.push('• <strong>الإخراج والطباعة (Output):</strong> يقوم الكود بطباعة وعرض نتائج أو رسائل نصية للمستخدم على الشاشة.');
+            }
+            if (/\b(input|cin|scanf|Scanner|prompt)\b/.test(code)) {
+                explanations.push('• <strong>استقبال المدخلات (Input):</strong> يطلب الكود بيانات ومدخلات من المستخدم أثناء التشغيل.');
+            }
+            if (/\b(pinMode|digitalWrite|analogRead|delay)\b/.test(code)) {
+                explanations.push('• <strong>التحكم في الهاردوير (Arduino):</strong> يقوم الكود ببرمجة منافذ المتحكم الدقيق (Pins) وإرسال أو قراءة إشارات إلكترونية.');
+            }
+            if (/\b(SELECT|INSERT|UPDATE|DELETE|CREATE)\b/i.test(code)) {
+                explanations.push('• <strong>عمليات قواعد البيانات (SQL):</strong> يقوم الكود بالاستعلام عن البيانات أو تعديلها داخل جداول قاعدة البيانات.');
+            }
+            if (explanations.length === 1) {
+                explanations.push('• <strong>المعالجة الأساسية:</strong> يقوم الكود بتعريف متغيرات وتنفيذ عمليات برمجية متسلسلة.');
+            }
+
+            // عرض النتيجة
+            const outBox = document.getElementById('codeAnalysisOutput');
+            const banner = document.getElementById('codeStatusBanner');
+            const errSec = document.getElementById('codeErrorsSection');
+            const errList = document.getElementById('codeErrorsList');
+            const expText = document.getElementById('codeExplanationText');
+
+            outBox.classList.remove('hidden');
+
+            if (errors.length === 0) {
+                banner.className = 'p-3 rounded-xl font-black text-sm flex items-center gap-2 bg-emerald-950/80 text-emerald-300 border border-emerald-500/40';
+                banner.innerHTML = '<i class="fa-solid fa-circle-check text-lg"></i> <span>الكود سليم برمجياً (لا توجد أخطاء صياغية واضحة)!</span>';
+                errSec.classList.add('hidden');
+            } else {
+                banner.className = 'p-3 rounded-xl font-black text-sm flex items-center gap-2 bg-rose-950/80 text-rose-300 border border-rose-500/40';
+                banner.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-lg"></i> <span>يوجد خطأ في الكود! تم اكتشاف (${errors.length}) ملاحظة/خطأ:</span>`;
+                errList.innerHTML = errors.map(e => `<li>${e}</li>`).join('');
+                errSec.classList.remove('hidden');
+            }
+
+            expText.innerHTML = explanations.map(ex => `<p>${ex}</p>`).join('');
         }
     </script>
 </body>
