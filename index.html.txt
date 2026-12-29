@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#070b19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="صَرْح | SARH">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>صَرْح | SARH - كلية الذكاء الاصطناعي جامعة كفر الشيخ</title>
+
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2103/2103633.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #070b19; color: #f3f4f6; overflow-x: hidden; }
+        .glass-card { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(212, 175, 55, 0.22); }
+        .glass-tech { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(6, 182, 212, 0.25); }
+        .admin-only { display: none !important; }
+        body.admin-authenticated .admin-only { display: inline-flex !important; }
+        body.admin-authenticated .admin-block { display: block !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20">
+
+    <!-- بانر تثبيت التطبيق (يظهر للأجهزة الداعمة أو أيفون) -->
+    <div id="installBanner" class="hidden bg-gradient-to-r from-amber-500/20 via-slate-900 to-cyan-500/20 border-b border-amber-500/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-mobile-screen-button text-amber-400 text-base"></i>
+            <span id="installBannerText" class="text-gray-200 font-bold">ثبّت تطبيق صَرْح مجاناً على جهازك بضغطة واحدة</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <button id="installAppBtn" onclick="triggerInstall()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black">تثبيت</button>
+            <button onclick="document.getElementById('installBanner').classList.add('hidden')" class="text-gray-400 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <!-- شريط المالك -->
+    <div id="adminBanner" class="admin-block bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 z-50">
+        <span><i class="fa-solid fa-crown"></i> وضع الإدارة مفعّل</span>
+        <div class="flex gap-2">
+            <button onclick="exportFullBackup()" class="bg-slate-950 text-amber-300 px-3 py-1 rounded-lg text-[11px]">تصدير نسخة احتياطية</button>
+            <button onclick="logoutAdmin()" class="bg-red-700 text-white px-2.5 py-1 rounded-lg text-[11px]"><i class="fa-solid fa-lock"></i></button>
+        </div>
+    </div>
+
+    <!-- الهيدر -->
+    <header class="glass-card sticky top-0 z-40 px-4 py-3 border-b border-amber-500/20 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <button onclick="handleShieldClick()" class="w-10 h-10 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400" title="دخول الإدارة">
+                <i class="fa-solid fa-shield-halved"></i>
+            </button>
+            <button onclick="openBatchChatModal()" class="relative w-10 h-10 rounded-xl bg-emerald-950/50 border border-emerald-500/40 flex items-center justify-center text-emerald-400" title="شات الدفعة">
+                <i class="fa-solid fa-users-rectangle"></i>
+                <span id="batchChatBadge" class="absolute -top-1 -right-1 bg-emerald-500 text-slate-950 text-[10px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-black">0</span>
+            </button>
+        </div>
+
+        <div class="text-center">
+            <h1 class="text-lg font-black text-amber-400">صَرْح | SARH</h1>
+            <p class="text-[11px] text-gray-300">كلية الذكاء الاصطناعي - جامعة كفر الشيخ</p>
+        </div>
+
+        <button onclick="toggleSidebar()" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-gray-200">
+            <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+    </header>
+
+    <!-- القائمة الجانبية -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/75 z-50 hidden backdrop-blur-sm"></div>
+    <aside id="sidebar" class="fixed top-0 right-0 w-80 h-full bg-slate-950 border-l border-amber-500/30 z-50 transform translate-x-full transition-transform duration-300 flex flex-col p-5 space-y-2">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h2 class="font-bold text-white text-sm">قائمة صَرْح</h2>
+            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <button onclick="triggerInstall()" class="w-full text-right px-4 py-3 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-between">
+            <span>تثبيت التطبيق مجاناً</span>
+            <i class="fa-solid fa-download"></i>
+        </button>
+        <button onclick="scrollToSection('summariesSection'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 font-black flex items-center justify-between">
+            <span>ملخصات</span>
+            <span id="sidebarSummaryCount" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black">0</span>
+        </button>
+        <button onclick="openBatchChatModal(); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-black flex items-center justify-between">
+            <span>شات الدفعة</span>
+            <i class="fa-solid fa-comments text-emerald-400"></i>
+        </button>
+        <button onclick="openModal('studentRegModal'); toggleSidebar();" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-gray-200 flex items-center justify-between">
+            <span>بيانات الطالب</span>
+            <i class="fa-solid fa-id-card text-cyan-400"></i>
+        </button>
+        <button onclick="exportFullBackup()" class="w-full text-right px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-gray-200 flex items-center justify-between">
+            <span>حفظ نسخة احتياطية (JSON)</span>
+            <i class="fa-solid fa-file-export text-amber-400"></i>
+        </button>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6">
+        <section class="glass-card p-6 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="space-y-1.5 text-center md:text-right">
+                <span class="inline-block px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs rounded-full font-bold">مجاني لكل الأجهزة • PWA</span>
+                <h2 class="text-2xl font-black text-white">منظومة صَرْح الأكاديمية</h2>
+                <p class="text-xs text-gray-300">مشاركة ملخصات وملفات وصور الطلاب، وشات دفعة يدعم الكتابة والريكورد والصور والملفات والفيديوهات واستطلاعات الرأي.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="triggerInstall()" class="px-4 py-2.5 bg-amber-500 text-slate-950 font-black text-xs rounded-xl"><i class="fa-solid fa-download"></i> تثبيت التطبيق</button>
+                <button onclick="openBatchChatModal()" class="px-4 py-2.5 bg-emerald-600 text-white font-black text-xs rounded-xl"><i class="fa-solid fa-users"></i> شات الدفعة</button>
+            </div>
+        </section>
+
+        <!-- قسم ملخصات -->
+        <section id="summariesSection" class="glass-card p-5 rounded-3xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-black text-amber-400 text-base"><i class="fa-solid fa-file-lines"></i> ملخصات</h3>
+                    <p class="text-[11px] text-gray-400">ارفع ملفات، ملخصات، صور، أو روابط تفيد زمايلك</p>
+                </div>
+                <button onclick="openModal('uploadSummaryModal')" class="px-4 py-2 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">+ إرسال ملخص</button>
+            </div>
+            <div class="flex flex-wrap gap-2" id="summaryYearFilters">
+                <button onclick="filterSummaries('all')" data-syear="all" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">الكل</button>
+                <button onclick="filterSummaries('الفرقة الأولى')" data-syear="الفرقة الأولى" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الأولى</button>
+                <button onclick="filterSummaries('الفرقة الثانية')" data-syear="الفرقة الثانية" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الثانية</button>
+                <button onclick="filterSummaries('الفرقة الثالثة')" data-syear="الفرقة الثالثة" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الثالثة</button>
+                <button onclick="filterSummaries('الفرقة الرابعة')" data-syear="الفرقة الرابعة" class="syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700">الفرقة الرابعة</button>
+            </div>
+            <div id="summariesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- المقررات -->
+        <section class="glass-tech p-5 rounded-3xl space-y-3">
+            <h3 class="font-black text-white text-base border-r-4 border-cyan-400 pr-2.5">المقررات الدراسية</h3>
+            <div id="coursesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- مودال رفع ملخص -->
+    <div id="uploadSummaryModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
+            <button onclick="closeModal('uploadSummaryModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-black text-amber-400 text-base">إرسال ملخص أو ملف</h3>
+            <input type="text" id="sumSenderInput" placeholder="اسمك (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <select id="sumYearInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <option value="الفرقة الأولى">الفرقة الأولى</option>
+                <option value="الفرقة الثانية">الفرقة الثانية</option>
+                <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+                <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+            </select>
+            <input type="text" id="sumTitleInput" placeholder="عنوان الملخص *" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <textarea id="sumDescInput" rows="2" placeholder="شرح مختصر..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+            <input type="file" id="sumFileInput" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.zip,.txt" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-gray-300">
+            <input type="url" id="sumLinkInput" placeholder="رابط خارجي (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <button onclick="submitSummary()" class="w-full py-3 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">نشر</button>
+        </div>
+    </div>
+
+    <!-- مودال شات الدفعة الشامل -->
+    <div id="batchChatModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-3">
+        <div class="glass-card max-w-2xl w-full h-[88vh] flex flex-col rounded-3xl overflow-hidden">
+            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h4 class="font-black text-white text-sm">شات الدفعة الشامل</h4>
+                    <span id="batchSenderLabel" class="text-[10px] text-emerald-400">كتابة • ريكورد • صور • ملفات • فيديو • استطلاع رأي</span>
+                </div>
+                <button onclick="closeModal('batchChatModal')" class="text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="batchChatBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+            <div class="px-3 py-2 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-2 text-[11px]">
+                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-cyan-300 cursor-pointer"><i class="fa-solid fa-image"></i> صورة <input type="file" accept="image/*" class="hidden" onchange="sendBatchAttachment(event, 'image')"></label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-purple-300 cursor-pointer"><i class="fa-solid fa-video"></i> فيديو <input type="file" accept="video/*" class="hidden" onchange="sendBatchAttachment(event, 'video')"></label>
+                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 cursor-pointer"><i class="fa-solid fa-paperclip"></i> ملف <input type="file" class="hidden" onchange="sendBatchAttachment(event, 'file')"></label>
+                <button onclick="toggleVoiceRecording()" id="recordVoiceBtn" class="px-2.5 py-1.5 rounded-lg bg-rose-950 text-rose-300 border border-rose-500/30"><i class="fa-solid fa-microphone"></i> <span>ريكورد</span></button>
+                <button onclick="openModal('pollModal')" class="px-2.5 py-1.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-square-poll-vertical"></i> استطلاع رأي</button>
+            </div>
+            <div class="p-3 bg-slate-900 border-t border-slate-800 flex gap-2">
+                <input type="text" id="batchChatInput" onkeypress="if(event.key==='Enter') sendBatchText()" placeholder="اكتب رسالة للدفعة..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white">
+                <button onclick="sendBatchText()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-xs">إرسال</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال استطلاع الرأي -->
+    <div id="pollModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
+            <button onclick="closeModal('pollModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-black text-emerald-400 text-base">إنشاء استطلاع رأي</h3>
+            <input type="text" id="pollQuestionInput" placeholder="سؤال الاستطلاع" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <input type="text" id="pollOpt1" placeholder="الاختيار الأول" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <input type="text" id="pollOpt2" placeholder="الاختيار الثاني" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <input type="text" id="pollOpt3" placeholder="الاختيار الثالث (اختياري)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <button onclick="createBatchPoll()" class="w-full py-3 bg-emerald-600 text-white font-black text-xs rounded-xl">نشر الاستطلاع</button>
+        </div>
+    </div>
+
+    <!-- مودال بيانات الطالب -->
+    <div id="studentRegModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full p-6 rounded-3xl space-y-3 relative">
+            <button onclick="closeModal('studentRegModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="font-black text-cyan-400 text-base">بيانات الطالب</h3>
+            <input type="text" id="regStudentName" placeholder="الاسم الكامل" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+            <select id="regStudentYear" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+                <option value="الفرقة الأولى">الفرقة الأولى</option>
+                <option value="الفرقة الثانية">الفرقة الثانية</option>
+                <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+                <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+            </select>
+            <button onclick="saveStudentSimple()" class="w-full py-3 bg-cyan-500 text-slate-950 font-black text-xs rounded-xl">حفظ</button>
+        </div>
+    </div>
+
+    <!-- مودال دخول الإدارة -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card max-w-sm w-full p-6 rounded-3xl space-y-3 relative">
+            <button onclick="closeModal('adminLoginModal')" class="absolute top-4 left-4 text-gray-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <h3 class="font-black text-white text-base text-center">دخول الإدارة (Supabase Auth)</h3>
+            <input type="email" id="adminEmailInput" placeholder="بريد الأدمن" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+            <input type="password" id="adminPasswordInput" placeholder="كلمة المرور" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+            <button onclick="verifyAdminLogin()" class="w-full py-3 bg-amber-500 text-slate-950 font-black text-xs rounded-xl">تسجيل الدخول</button>
+        </div>
+    </div>
+
+    <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-amber-500/50 px-5 py-2.5 rounded-full text-xs font-bold shadow-2xl z-50 hidden"></div>
+
+    <script>
+        let deferredInstallPrompt = null;
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (!isStandalone) document.getElementById('installBanner').classList.remove('hidden');
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (isIos && !isStandalone) {
+                document.getElementById('installBannerText').innerText = 'على أيفون: اضغط مشاركة (Share) ثم Add to Home Screen';
+                document.getElementById('installAppBtn').classList.add('hidden');
+                document.getElementById('installBanner').classList.remove('hidden');
+            }
+            renderSummaries();
+            renderCourses();
+            renderBatchChat();
+            updateCounters();
+        });
+
+        async function triggerInstall() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                document.getElementById('installBanner').classList.add('hidden');
+            } else if (isIos) {
+                showToast('من Safari: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".');
+            } else {
+                showToast('من قائمة المتصفح (⋮) اختر "تثبيت التطبيق" أو "Install app".');
+            }
+        }
+
+        const CLOUD_CONFIG = { url: '', anonKey: '' };
+        const STORAGE_KEY = 'sarh_platform_v5_pwa';
+        const ALLOWED_MIME_PREFIXES = ['image/', 'video/', 'audio/'];
+        const ALLOWED_DOC_TYPES = [
+            'application/pdf', 'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/zip', 'text/plain'
+        ];
+
+        const defaultData = {
+            student: null,
+            summaries: [
+                { id: 's1', sender: 'سعيد محمد', year: 'الفرقة الأولى', title: 'ملخص أساسيات البرمجة الهيكلية (C++)', desc: 'مراجعة سريعة على الدوال والمصفوفات.', fileName: '', fileData: '', fileType: '', link: 'https://kfs.edu.eg/ai/', time: 'اليوم' }
+            ],
+            courses: [
+                { year: 'الفرقة الأولى', title: 'برمجة هيكلية (C++)', desc: 'محاضرات وتطبيقات عملية.', link: 'https://kfs.edu.eg/ai/' },
+                { year: 'الفرقة الأولى', title: 'التركيبات المنفصلة', desc: 'ملخصات المنطق الرياضي.', link: 'https://kfs.edu.eg/ai/' }
+            ],
+            batchMessages: [
+                { id: 'm1', type: 'text', author: 'منظومة صَرْح', year: 'الفرقة الأولى', text: 'مرحباً بكم في شات الدفعة الشامل.', time: 'الآن' }
+            ]
+        };
+
+        let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultData);
+        let isAdmin = false, currentSummaryYear = 'all', mediaRecorder = null, audioChunks = [], isRecording = false;
+
+        function escapeHtml(str = '') { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+        function isSafeUrl(url = '') { try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } }
+        function isAllowedFile(file) { return file && file.size <= 6 * 1024 * 1024 && (ALLOWED_MIME_PREFIXES.some(p => file.type.startsWith(p)) || ALLOWED_DOC_TYPES.includes(file.type)); }
+        function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateCounters(); }
+        function showToast(msg) { const b = document.getElementById('toastBox'); b.textContent = msg; b.classList.remove('hidden'); setTimeout(() => b.classList.add('hidden'), 3000); }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('translate-x-full'); document.getElementById('sidebarOverlay').classList.toggle('hidden'); }
+        function scrollToSection(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+
+        function updateCounters() {
+            document.getElementById('sidebarSummaryCount').innerText = state.summaries.length;
+            document.getElementById('batchChatBadge').innerText = state.batchMessages.length;
+            if (state.student) document.getElementById('batchSenderLabel').innerText = `أنت: ${state.student.name} (${state.student.year})`;
+        }
+
+        function handleShieldClick() { if (isAdmin) showToast('وضع الإدارة مفعّل.'); else openModal('adminLoginModal'); }
+        async function verifyAdminLogin() {
+            const email = document.getElementById('adminEmailInput').value.trim();
+            const password = document.getElementById('adminPasswordInput').value;
+            if (!CLOUD_CONFIG.url || !CLOUD_CONFIG.anonKey) return showToast('أضف إعدادات Supabase أولاً.');
+            try {
+                const res = await fetch(`${CLOUD_CONFIG.url}/auth/v1/token?grant_type=password`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': CLOUD_CONFIG.anonKey },
+                    body: JSON.stringify({ email, password })
+                });
+                if (!res.ok) throw new Error();
+                isAdmin = true; document.body.classList.add('admin-authenticated'); closeModal('adminLoginModal'); renderSummaries(); showToast('تم تسجيل الدخول.');
+            } catch { showToast('بيانات الدخول غير صحيحة.'); }
+        }
+        function logoutAdmin() { isAdmin = false; document.body.classList.remove('admin-authenticated'); renderSummaries(); }
+
+        function exportFullBackup() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `SARH_Backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+            URL.revokeObjectURL(url); showToast('تم تصدير النسخة الاحتياطية.');
+        }
+
+        function saveStudentSimple() {
+            const name = document.getElementById('regStudentName').value.trim();
+            const year = document.getElementById('regStudentYear').value;
+            if (!name) return showToast('اكتب اسمك أولاً.');
+            state.student = { name: name.slice(0, 80), year }; saveData(); closeModal('studentRegModal'); showToast('تم الحفظ.');
+        }
+
+        function filterSummaries(year) {
+            currentSummaryYear = year;
+            document.querySelectorAll('.syear-btn').forEach(b => b.className = b.dataset.syear === year ? 'syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950' : 'syear-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-gray-300 border border-slate-700');
+            renderSummaries();
+        }
+
+        function submitSummary() {
+            const title = document.getElementById('sumTitleInput').value.trim();
+            if (!title) return showToast('اكتب عنوان الملخص.');
+            const sender = (document.getElementById('sumSenderInput').value.trim() || state.student?.name || 'طالب').slice(0, 60);
+            const year = document.getElementById('sumYearInput').value;
+            const desc = document.getElementById('sumDescInput').value.trim().slice(0, 300);
+            const rawLink = document.getElementById('sumLinkInput').value.trim();
+            const link = isSafeUrl(rawLink) ? rawLink : '';
+            const file = document.getElementById('sumFileInput').files[0];
+
+            const finish = (fileData = '', fileName = '', fileType = '') => {
+                state.summaries.unshift({ id: 'sum_' + Date.now(), sender, year, title: title.slice(0, 120), desc, link, fileData, fileName, fileType, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+                saveData(); renderSummaries(); closeModal('uploadSummaryModal'); showToast('تم نشر الملخص.');
+            };
+
+            if (file) {
+                if (!isAllowedFile(file)) return showToast('ملف غير مدعوم أو أكبر من 6MB.');
+                const r = new FileReader(); r.onload = e => finish(e.target.result, file.name, file.type); r.readAsDataURL(file);
+            } else finish();
+        }
+
+        function deleteSummary(id) { if (!isAdmin) return; state.summaries = state.summaries.filter(s => s.id !== id); saveData(); renderSummaries(); }
+
+        function renderSummaries() {
+            const list = state.summaries.filter(s => currentSummaryYear === 'all' || s.year === currentSummaryYear);
+            document.getElementById('summariesGrid').innerHTML = list.map(s => {
+                const isImg = s.fileType && s.fileType.startsWith('image/');
+                return `<div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-2"><div class="flex justify-between text-[10px]"><span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">${escapeHtml(s.year)}</span><span class="text-gray-400">${escapeHtml(s.sender)} • ${escapeHtml(s.time)}</span></div><h4 class="font-bold text-white text-sm">${escapeHtml(s.title)}</h4>${s.desc ? `<p class="text-xs text-gray-300">${escapeHtml(s.desc)}</p>` : ''}${isImg && s.fileData.startsWith('data:image/') ? `<img src="${s.fileData}" class="w-full h-40 object-cover rounded-xl">` : ''}<div class="flex flex-wrap gap-2 pt-1">${s.fileData ? `<a href="${s.fileData}" download="${escapeHtml(s.fileName || 'file')}" class="px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-bold">تحميل</a>` : ''}${s.link ? `<a href="${escapeHtml(s.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-800 text-amber-300 text-xs font-bold">فتح الرابط</a>` : ''}<button onclick="deleteSummary('${s.id}')" class="admin-only px-2.5 py-1.5 rounded-xl bg-red-600/20 text-red-400 text-xs font-bold">حذف</button></div></div>`;
+            }).join('');
+        }
+
+        function openBatchChatModal() { renderBatchChat(); openModal('batchChatModal'); }
+        function getSenderInfo() { return isAdmin ? { author: 'الإدارة', year: 'Admin' } : (state.student || { author: 'طالب', year: 'الفرقة الأولى' }); }
+
+        function sendBatchText() {
+            const input = document.getElementById('batchChatInput'); const text = input.value.trim(); if (!text) return;
+            const info = getSenderInfo();
+            state.batchMessages.push({ id: 'm_' + Date.now(), type: 'text', author: info.author, year: info.year, text: text.slice(0, 1000), time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+            input.value = ''; saveData(); renderBatchChat();
+        }
+
+        function sendBatchAttachment(event, kind) {
+            const file = event.target.files[0]; if (!file || !isAllowedFile(file)) return showToast('ملف غير مدعوم أو أكبر من 6MB.');
+            const r = new FileReader(); r.onload = e => {
+                const info = getSenderInfo();
+                state.batchMessages.push({ id: 'm_' + Date.now(), type: kind, author: info.author, year: info.year, fileName: file.name, fileData: e.target.result, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+                saveData(); renderBatchChat();
+            }; r.readAsDataURL(file); event.target.value = '';
+        }
+
+        async function toggleVoiceRecording() {
+            const btn = document.getElementById('recordVoiceBtn');
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream); audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const r = new FileReader(); r.onload = ev => {
+                            const info = getSenderInfo();
+                            state.batchMessages.push({ id: 'm_' + Date.now(), type: 'audio', author: info.author, year: info.year, fileData: ev.target.result, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+                            saveData(); renderBatchChat();
+                        }; r.readAsDataURL(blob); stream.getTracks().forEach(t => t.stop());
+                    };
+                    mediaRecorder.start(); isRecording = true; btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>إيقاف</span>';
+                } catch { showToast('تعذر الوصول للميكروفون.'); }
+            } else { mediaRecorder.stop(); isRecording = false; btn.innerHTML = '<i class="fa-solid fa-microphone"></i> <span>ريكورد</span>'; }
+        }
+
+        function createBatchPoll() {
+            const q = document.getElementById('pollQuestionInput').value.trim();
+            const opts = [1, 2, 3].map(i => document.getElementById(`pollOpt${i}`).value.trim()).filter(Boolean);
+            if (!q || opts.length < 2) return showToast('أدخل السؤال وخيارين على الأقل.');
+            const info = getSenderInfo();
+            state.batchMessages.push({ id: 'poll_' + Date.now(), type: 'poll', author: info.author, year: info.year, question: q, options: opts.map(t => ({ text: t, votes: 0 })), votedOption: -1, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+            saveData(); renderBatchChat(); closeModal('pollModal');
+        }
+
+        function votePoll(msgId, optIdx) {
+            const msg = state.batchMessages.find(m => m.id === msgId); if (!msg || msg.type !== 'poll') return;
+            if (msg.votedOption !== -1) msg.options[msg.votedOption].votes = Math.max(0, msg.options[msg.votedOption].votes - 1);
+            msg.votedOption = optIdx; msg.options[optIdx].votes += 1; saveData(); renderBatchChat();
+        }
+
+        function renderBatchChat() {
+            const box = document.getElementById('batchChatBox');
+            box.innerHTML = state.batchMessages.map(m => {
+                let content = '';
+                if (m.type === 'text') content = `<p class="text-gray-100">${escapeHtml(m.text)}</p>`;
+                else if (m.type === 'image') content = `<img src="${m.fileData}" class="max-h-60 rounded-xl">`;
+                else if (m.type === 'video') content = `<video src="${m.fileData}" controls class="max-h-60 rounded-xl w-full"></video>`;
+                else if (m.type === 'audio') content = `<audio src="${m.fileData}" controls class="w-full"></audio>`;
+                else if (m.type === 'file') content = `<a href="${m.fileData}" download="${escapeHtml(m.fileName)}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 font-bold"><i class="fa-solid fa-file-arrow-down"></i> ${escapeHtml(m.fileName)}</a>`;
+                else if (m.type === 'poll') {
+                    const total = m.options.reduce((a, b) => a + b.votes, 0);
+                    content = `<div class="space-y-2"><p class="font-black text-emerald-300">${escapeHtml(m.question)}</p>${m.options.map((o, i) => `<button onclick="votePoll('${m.id}', ${i})" class="w-full text-right p-2 rounded-xl border ${m.votedOption === i ? 'border-emerald-400 bg-emerald-950/60' : 'border-slate-700 bg-slate-950/80'} flex justify-between"><span>${escapeHtml(o.text)}</span><span>${o.votes} (${total ? Math.round((o.votes / total) * 100) : 0}%)</span></button>`).join('')}</div>`;
+                }
+                return `<div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl space-y-1.5"><div class="flex justify-between text-[10px]"><span class="text-emerald-400 font-bold">${escapeHtml(m.author)} (${escapeHtml(m.year)})</span><span class="text-gray-500">${escapeHtml(m.time)}</span></div>${content}</div>`;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function renderCourses() {
+            document.getElementById('coursesListContainer').innerHTML = state.courses.map(item => `<div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-1.5"><span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">${escapeHtml(item.year)}</span><h4 class="font-bold text-white text-sm">${escapeHtml(item.title)}</h4><p class="text-xs text-gray-400">${escapeHtml(item.desc)}</p><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-xs text-cyan-400 font-bold">فتح المرفق ←</a></div>`).join('');
+        }
+    </script>
+</body>
+</html>
