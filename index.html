@@ -2033,5 +2033,261 @@ void loop() {
             expText.innerHTML = explanations.map(ex => `<p>${ex}</p>`).join('');
         }
     </script>
+    <!-- ==================== بداية قسم شات الدفعة ==================== -->
+<style>
+  #batch-chat-container {
+    position: fixed; bottom: 20px; left: 20px; width: 360px; max-width: 92vw;
+    background: #111827; color: #f9fafb; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-family: 'Cairo', sans-serif;
+    direction: rtl; z-index: 9999; border: 1px solid #374151; overflow: hidden;
+  }
+  #chat-header {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    font-weight: bold;
+  }
+  #chat-body { display: none; flex-direction: column; height: 440px; }
+  #chat-messages {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    background: #0f172a;
+  }
+  .msg-box {
+    background: #1e293b; padding: 8px 12px; border-radius: 12px; max-width: 85%;
+    align-self: flex-start; border-right: 3px solid #3b82f6; word-wrap: break-word;
+  }
+  .msg-sender { font-size: 11px; color: #60a5fa; font-weight: bold; margin-bottom: 4px; }
+  .msg-media { max-width: 100%; border-radius: 8px; margin-top: 6px; display: block; }
+  .poll-option {
+    background: #334155; padding: 6px 10px; margin-top: 5px; border-radius: 6px;
+    cursor: pointer; display: flex; justify-content: space-between; font-size: 13px;
+  }
+  .poll-option:hover { background: #475569; }
+  #chat-tools {
+    display: flex; gap: 6px; padding: 6px 10px; background: #1e293b; border-top: 1px solid #334155;
+  }
+  .tool-btn {
+    background: #334155; border: none; color: #fff; padding: 5px 9px; border-radius: 8px;
+    cursor: pointer; font-size: 13px;
+  }
+  .tool-btn:hover { background: #2563eb; }
+  #chat-input-area {
+    display: flex; padding: 8px; background: #111827; gap: 6px; align-items: center;
+  }
+  #chat-input {
+    flex: 1; background: #1f2937; border: 1px solid #374151; color: #fff;
+    padding: 8px 12px; border-radius: 20px; outline: none;
+  }
+  #send-btn {
+    background: #2563eb; color: #fff; border: none; padding: 8px 14px;
+    border-radius: 20px; cursor: pointer; font-weight: bold;
+  }
+</style>
+
+<div id="batch-chat-container">
+  <div id="chat-header" onclick="toggleBatchChat()">
+    <span>💬 شات الدفعة المباشر</span>
+    <span id="chat-toggle-icon">▲</span>
+  </div>
+  <div id="chat-body">
+    <div id="chat-messages"></div>
+    <div id="chat-tools">
+      <label class="tool-btn" title="رفع صورة أو فيديو أو ملف">
+        📎 مرفق <input type="file" id="chat-file-input" hidden onchange="uploadChatFile(event)">
+      </label>
+      <button class="tool-btn" id="record-btn" onclick="toggleVoiceRecord()">🎤 ريكورد</button>
+      <button class="tool-btn" onclick="createPollPrompt()">📊 استطلاع</button>
+      <span id="upload-status" style="font-size: 11px; color: #fbbf24; align-self: center;"></span>
+    </div>
+    <div id="chat-input-area">
+      <input type="text" id="chat-input" placeholder="اكتب رسالتك للدفعة..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+      <button id="send-btn" onclick="sendChatMessage()">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<!-- مكتبات Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+  // ⚠️ استبدل البيانات دي ببيانات مشروعك من Firebase Console
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+  const messagesRef = collection(db, "batch_chat");
+
+  // قائمة فلترة الألفاظ السيئة (تقدر تزود عليها أي كلمات)
+  const bannedWords = ["شتيمة1", "شتيمة2", "قذارة", "سافل", "حيوان", "كلب", "حمار", "غبي", "زبالة", "كس", "زب", "شرموط", "خول", "عرص", "متناك", "ابن ال"];
+
+  function containsProfanity(text) {
+    const cleanText = text.toLowerCase().replace(/[\s\.\-\_]/g, '');
+    return bannedWords.some(word => cleanText.includes(word));
+  }
+
+  function getUserName() {
+    let name = localStorage.getItem("batch_student_name");
+    if (!name) {
+      name = prompt("اكتب اسمك اللي هيظهر لزمايلك في الشات:") || "طالب بالدفعة";
+      if (containsProfanity(name)) {
+        alert("الاسم غير لائق! تم تعيين اسم افتراضي.");
+        name = "طالب محترم";
+      }
+      localStorage.setItem("batch_student_name", name.trim());
+    }
+    return name;
+  }
+
+  window.toggleBatchChat = () => {
+    const body = document.getElementById("chat-body");
+    const icon = document.getElementById("chat-toggle-icon");
+    const isHidden = body.style.display === "none" || body.style.display === "";
+    body.style.display = isHidden ? "flex" : "none";
+    icon.textContent = isHidden ? "▼" : "▲";
+    if (isHidden) getUserName();
+  };
+
+  window.sendChatMessage = async () => {
+    const input = document.getElementById("chat-input");
+    const text = input.value.trim();
+    if (!text) return;
+
+    if (containsProfanity(text)) {
+      alert("🚫 ممنوع إرسال أي ألفاظ خارجة أو غير لائقة في شات الدفعة!");
+      input.value = "";
+      return;
+    }
+
+    const sender = getUserName();
+    input.value = "";
+    await addDoc(messagesRef, {
+      sender, type: "text", text, createdAt: serverTimestamp()
+    });
+  };
+
+  // رفع الصور والفيديوهات والملفات الكبيرة والصغيرة
+  window.uploadChatFile = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const sender = getUserName();
+    const status = document.getElementById("upload-status");
+    const storageRef = ref(storage, `batch_files/${Date.now()}_${file.name}`);
+    const uploadTask = uploadBytesResumable(storageRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        status.textContent = `جاري الرفع ${progress}%`;
+      },
+      (error) => { status.textContent = "فشل الرفع!"; },
+      async () => {
+        const url = await getDownloadURL(uploadTask.snapshot.ref);
+        status.textContent = "";
+        let fileType = "file";
+        if (file.type.startsWith("image/")) fileType = "image";
+        else if (file.type.startsWith("video/")) fileType = "video";
+        else if (file.type.startsWith("audio/")) fileType = "audio";
+
+        await addDoc(messagesRef, {
+          sender, type: fileType, fileUrl: url, fileName: file.name, createdAt: serverTimestamp()
+        });
+      }
+    );
+  };
+
+  // تسجيل ريكورد صوتي مباشر
+  let mediaRecorder, audioChunks = [];
+  window.toggleVoiceRecord = async () => {
+    const btn = document.getElementById("record-btn");
+    if (!mediaRecorder || mediaRecorder.state === "inactive") {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const sender = getUserName();
+        const storageRef = ref(storage, `batch_voice/${Date.now()}.webm`);
+        document.getElementById("upload-status").textContent = "جاري إرسال الصوت...";
+        await uploadBytesResumable(storageRef, audioBlob);
+        const url = await getDownloadURL(storageRef);
+        document.getElementById("upload-status").textContent = "";
+        await addDoc(messagesRef, {
+          sender, type: "audio", fileUrl: url, createdAt: serverTimestamp()
+        });
+      };
+      mediaRecorder.start();
+      btn.textContent = "⏹️ إيقاف";
+      btn.style.background = "#dc2626";
+    } else {
+      mediaRecorder.stop();
+      btn.textContent = "🎤 ريكورد";
+      btn.style.background = "#334155";
+    }
+  };
+
+  // إنشاء استطلاع رأي
+  window.createPollPrompt = async () => {
+    const question = prompt("اكتب سؤال الاستطلاع:");
+    if (!question || containsProfanity(question)) return alert("سؤال غير صالح أو يحتوي على ألفاظ ممنوعة.");
+    const opt1 = prompt("الاختيار الأول:");
+    const opt2 = prompt("الاختيار الثاني:");
+    if (!opt1 || !opt2 || containsProfanity(opt1) || containsProfanity(opt2)) return;
+
+    await addDoc(messagesRef, {
+      sender: getUserName(), type: "poll", question,
+      opt1, votes1: 0, opt2, votes2: 0, createdAt: serverTimestamp()
+    });
+  };
+
+  window.votePoll = async (docId, optionNum) => {
+    if (localStorage.getItem(`voted_${docId}`)) return alert("أنت صوتت في الاستطلاع ده قبل كدة!");
+    localStorage.setItem(`voted_${docId}`, "true");
+    const msgDoc = doc(db, "batch_chat", docId);
+    await updateDoc(msgDoc, optionNum === 1 ? { votes1: increment(1) } : { votes2: increment(1) });
+  };
+
+  // عرض الرسائل لحظياً
+  const q = query(messagesRef, orderBy("createdAt", "asc"));
+  onSnapshot(q, (snapshot) => {
+    const container = document.getElementById("chat-messages");
+    container.innerHTML = "";
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const div = document.createElement("div");
+      div.className = "msg-box";
+      let content = `<div class="msg-sender">${data.sender}</div>`;
+
+      if (data.type === "text") {
+        content += `<div>${data.text}</div>`;
+      } else if (data.type === "image") {
+        content += `<img src="${data.fileUrl}" class="msg-media" alt="صورة">`;
+      } else if (data.type === "video") {
+        content += `<video src="${data.fileUrl}" controls class="msg-media"></video>`;
+      } else if (data.type === "audio") {
+        content += `<audio src="${data.fileUrl}" controls style="width:100%; margin-top:5px;"></audio>`;
+      } else if (data.type === "file") {
+        content += `<a href="${data.fileUrl}" target="_blank" style="color:#38bdf8; text-decoration:underline;">📄 تحميل: ${data.fileName}</a>`;
+      } else if (data.type === "poll") {
+        content += `<strong>📊 ${data.question}</strong>
+          <div class="poll-option" onclick="votePoll('${docSnap.id}', 1)"><span>${data.opt1}</span><span>(${data.votes1})</span></div>
+          <div class="poll-option" onclick="votePoll('${docSnap.id}', 2)"><span>${data.opt2}</span><span>(${data.votes2})</span></div>`;
+      }
+      div.innerHTML = content;
+      container.appendChild(div);
+    });
+    container.scrollTop = container.scrollHeight;
+  });
+</script>
+<!-- ==================== نهاية قسم شات الدفعة ==================== -->
 </body>
 </html>
